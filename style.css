@@ -102,3 +102,16 @@
 .signature-card{padding:12px;margin:9px 0;border-radius:15px;background:#fff8e9;border:1px solid #eed5ae}.signature-card h3{font-size:18px}.signature-card p{color:#986b41;font-size:13px}.signature-needs{display:flex;gap:8px;margin:8px 0}.signature-needs .need{width:62px;height:66px}.signature-needs .need img{width:43px;height:43px}
 .pantry-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.pantry-item{display:flex;flex-direction:column;align-items:center;border:1px solid #d5e7d0;border-radius:13px;background:#f3fff0;padding:9px;font-size:13px;gap:4px}.pantry-item img{width:55px;height:55px;object-fit:contain}.pantry-item b{color:#4b8561}
 @media(max-width:480px){.premium-tools{gap:4px;margin-top:6px}.premium-tool{font-size:11px;padding:5px 4px;gap:1px}.premium-tool small{font-size:10px}}
+
+/* v3.3 — six permanent navigation targets with a live order count. */
+.app{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}
+.bottom{position:fixed;bottom:0;left:0;right:0;margin:0 auto;width:min(100%,760px);max-width:760px;z-index:10;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:7px 9px max(7px,env(safe-area-inset-bottom));border-radius:21px 21px 0 0;background:#fffaf6;box-shadow:0 -4px 24px #a24f6330;align-items:stretch}
+.bottom button{position:relative;min-width:0;min-height:54px;padding:5px 2px;gap:3px;align-content:center;line-height:1.15;font-size:12px;white-space:nowrap}
+.bottom button>span{display:block;position:relative;line-height:1;font-size:24px}
+.bottom .nav-shop{background:linear-gradient(#f7eaff,#f6d8ee);color:#8050a7;box-shadow:inset 0 -3px #dfc2e9}
+.nav-badge{position:absolute;top:-7px;right:-13px;min-width:19px;height:19px;display:grid;place-items:center;padding:0 4px;border:2px solid #fffaf6;border-radius:20px;background:#4b9677;color:#fff;font-size:11px;line-height:1;font-weight:900;box-shadow:0 2px 3px #42937330}
+.nav-badge[hidden]{display:none}
+#tableSection,#orderSection{scroll-margin-top:10px;scroll-margin-bottom:90px;outline:none}
+#toast{bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+@media(max-width:480px){.bottom{gap:2px;padding:6px 4px max(6px,env(safe-area-inset-bottom));border-radius:17px 17px 0 0}.bottom button{font-size:11px;min-height:49px;gap:3px;border-radius:11px}.bottom button>span{font-size:22px}.nav-badge{right:-12px}.app{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))}}
+@media(max-width:340px){.bottom button{font-size:10px}.bottom{gap:1px;padding-inline:2px}}
