@@ -69,24 +69,20 @@ seychelles:{icon:'🥥',name:'Coco de mer',desc:'+1 gem on every order'},
 lapland:{icon:'🦌',name:'Reindeer bell',desc:'Daily gift coins doubled'},
 transylvania:{icon:'🗝️',name:'Castle key',desc:'Crates open into level-2 ingredients'}};
 function hasPerk(s,k){return !!(s&&Array.isArray(s.souvenirs)&&s.souvenirs.includes(k))}
-const COLS=6,ROWS=7,SIZE=COLS*ROWS;
-const CRATE_CELLS=[37,40,31,34,36,41,30,35,25,28,32,39];
+const COLS=7,ROWS=9,SIZE=COLS*ROWS,R6=i=>Math.floor(i/6)*COLS+i%6;
+const CRATE_CELLS=[37,40,31,34,36,41,30,35,25,28,32,39].map(R6);
 function crateCount(c){return c.vacation||c.num<2?0:Math.min(8,2+Math.floor(c.num/6))}
 const KEY='sweet-passport-save-v2', OLD_KEY='sweet-passport-save-v1', MAX=100, REGEN=60000, RUSH=180000, LUCKY=.08;
 const FACTS=WORLD.facts||root.SweetFacts||{};
-function chapter(city){let c=CITIES[city],a=c.bases[0],b=c.bases[1];let d=c.bases[2],board=Array(SIZE).fill(null);[[7,c.gens[0]],[10,c.gens[1]],[8,c.gens[2]],[13,a],[14,a],[16,b],[17,b],[19,a+1],[22,b+1],[25,a],[27,b],[15,d],[18,d],[20,d+1]].forEach(([i,id])=>board[i]=id);CRATE_CELLS.filter(i=>board[i]===null).slice(0,crateCount(c)).forEach(i=>board[i]=CRATE);return {board,completed:0,orders:[0,1,2,3,4],nextOrder:5,discovered:[a,a+1,b,b+1,d,d+1,...c.gens],decor:0,pantry:[],signatureDone:[]}}
+function chapter(city){let c=CITIES[city],a=c.bases[0],b=c.bases[1];let d=c.bases[2],board=Array(SIZE).fill(null);[[7,c.gens[0]],[10,c.gens[1]],[8,c.gens[2]],[13,a],[14,a],[16,b],[17,b],[19,a+1],[22,b+1],[25,a],[27,b],[15,d],[18,d],[20,d+1]].forEach(([i,id])=>board[R6(i)]=id);CRATE_CELLS.filter(i=>board[i]===null).slice(0,crateCount(c)).forEach(i=>board[i]=CRATE);return {board,completed:0,orders:[0,1,2,3,4],nextOrder:5,discovered:[a,a+1,b,b+1,d,d+1,...c.gens],decor:0,pantry:[],signatureDone:[]}}
 function fresh(now=Date.now()){return {...chapter('paris'),city:'paris',chapters:{},energy:100,coins:120,gems:12,lastEnergy:now,merges:0,claimedChests:0,daily:'',streak:0,tutorial:false,haptics:true,orderTimes:[now,now,now,now,now],sound:true,legacyRome:false,premium:{demo:false,boosts:0,energyPacks:0},missions:{date:'',merges:0,orders:0,claimed:[]},souvenirs:[]}}
-function validChapter(s,city){let c=CITIES[city];return !!(s&&c&&Array.isArray(s.board)&&[SIZE,63].includes(s.board.length)&&(!s.pantry||(Array.isArray(s.pantry)&&s.pantry.every(x=>(c.ids.includes(x)||ITEMS[x]?.gold)&&!ITEMS[x].generator)))&&s.board.every(x=>x===null||x===CRATE||(ITEMS[x]&&(c.ids.includes(x)||ITEMS[x].gold)))&&c.gens.slice(0,2).every(g=>s.board.filter(x=>x===g).length===1)&&s.board.filter(x=>x===c.gens[2]).length<=1&&Number.isInteger(s.completed)&&s.completed>=0&&Number.isInteger(s.nextOrder)&&s.nextOrder>=3&&Array.isArray(s.orders)&&[3,5].includes(s.orders.length)&&s.orders.every(x=>Number.isInteger(x)&&c.catalog[x])&&Array.isArray(s.discovered))}
+function validChapter(s,city){let c=CITIES[city];return !!(s&&c&&Array.isArray(s.board)&&[SIZE,42].includes(s.board.length)&&(!s.pantry||(Array.isArray(s.pantry)&&s.pantry.every(x=>(c.ids.includes(x)||ITEMS[x]?.gold)&&!ITEMS[x].generator)))&&s.board.every(x=>x===null||x===CRATE||(ITEMS[x]&&(c.ids.includes(x)||ITEMS[x].gold)))&&c.gens.slice(0,2).every(g=>s.board.filter(x=>x===g).length===1)&&s.board.filter(x=>x===c.gens[2]).length<=1&&Number.isInteger(s.completed)&&s.completed>=0&&Number.isInteger(s.nextOrder)&&s.nextOrder>=3&&Array.isArray(s.orders)&&[3,5].includes(s.orders.length)&&s.orders.every(x=>Number.isInteger(x)&&c.catalog[x])&&Array.isArray(s.discovered))}
 function valid(s){return !!(s&&validChapter(s,s.city)&&s.chapters&&Object.entries(s.chapters).every(([city,ch])=>city!==s.city&&validChapter(ch,city))&&['energy','coins','gems','lastEnergy','merges','claimedChests'].every(k=>Number.isFinite(s[k])&&s[k]>=0)&&s.energy<=MAX*3&&typeof s.sound==='boolean'&&typeof s.daily==='string')}
 function migrate(old,now=Date.now()){let s=fresh(now);if(!validChapter(old,'paris'))return s;for(let key of ['board','completed','orders','nextOrder','discovered','energy','coins','gems','lastEnergy','pantry'])if(old[key]!==undefined)s[key]=old[key];return valid(s)?upgrade(s):fresh(now)}
 function upgrade(s){
  if(s.legacyRome===undefined)s.legacyRome=s.city==='rome'||!!s.chapters.rome||count(s,'paris')>=10;
  for(const [key,ch] of [[s.city,s],...Object.entries(s.chapters)]){const c=CITIES[key];ch.pantry=Array.isArray(ch.pantry)?ch.pantry:[];ch.signatureDone=Array.isArray(ch.signatureDone)?ch.signatureDone.filter(i=>Number.isInteger(i)&&i>=0&&i<3):[];
-  if(ch.board.length===63){
-   const oldItems=ch.board.filter(x=>x!==null),generators=oldItems.filter(x=>ITEMS[x].generator),items=oldItems.filter(x=>!ITEMS[x].generator),all=[...generators,...items];
-   ch.board=all.slice(0,SIZE);while(ch.board.length<SIZE)ch.board.push(null);
-   ch.pantry.push(...all.slice(SIZE));
-  }
+  if(ch.board.length===42){const b=Array(SIZE).fill(null);ch.board.forEach((x,i)=>b[R6(i)]=x);ch.board=b}
   ch.decor=Number.isInteger(ch.decor)?Math.max(0,Math.min(ch.decor,3)):0;
   if(!ch.board.includes(c.gens[2])){let pos=ch.board.indexOf(null);if(pos!==-1){ch.board[pos]=c.gens[2];discover(ch,c.gens[2]);}}
  }
