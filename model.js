@@ -30,11 +30,11 @@ const ROME=[
 {name:'Antonio',quote:'A beautiful birthday torta.',needs:[[36,1]],coins:250,gems:5}];
 const CITIES={paris:{name:'Paris',country:'France',title:'Bonjour, Paris!',subtitle:'The art of French pastry',chains:['Bakery','Confectionery'],catalog:ORDERS,gens:[90,91],bases:[1,11]},rome:{name:'Rome',country:'Italy',title:'Ciao, Roma!',subtitle:'A taste of la dolce vita',chains:['Gelateria','Dolceria'],catalog:ROME,gens:[92,93],bases:[21,31]}};
 const WORLD=typeof require==='function'?require('./world.js'):root.SweetWorld;
-const ROUTE=WORLD.map(w=>w[0]), CUSTOMER_NAMES=['Alex','Mia','Leo','Nina','Sam','Ari','Emma','Kai','Lina','Theo','Ivy','Max'];
+const ROUTE=WORLD.order||WORLD.map(w=>w[0]), IS_VAC=k=>!!(WORLD.find(w=>w[0]===k)[6]||{}).vacation, CITY_ROUTE=ROUTE.filter(k=>!IS_VAC(k)), CRATE=9990, CUSTOMER_NAMES=['Alex','Mia','Leo','Nina','Sam','Ari','Emma','Kai','Lina','Theo','Ivy','Max'];
 for(let i=0;i<WORLD.length;i++){
  const [key,name,country,flag,title,chains]=WORLD[i], existing=CITIES[key];
  const c=existing||{name,country,title,subtitle:'Discover the sweet side of '+name,chains:[],catalog:[],gens:[],bases:[]};
- c.index=i;c.flag=flag;c.goal=30+i*2;c.ids=[];c.chainIds=[];
+ c.key=key;c.slot=i;c.index=ROUTE.indexOf(key);c.vacation=IS_VAC(key);c.num=CITY_ROUTE.indexOf(key);c.flag=flag;c.goal=c.vacation?12:30+Math.min(c.num,20)*2+Math.max(0,c.num-20);c.ids=[];c.chainIds=[];if(c.vacation)c.subtitle='Holiday getaway · generators are free until you earn the postcard';
  for(let j=0;j<3;j++){
   const [chain,family,labels,arts]=chains[j], names=labels.split('|'), base=existing&&j<2?c.bases[j]:1000+i*100+j*10, gen=existing&&j<2?c.gens[j]:base+9;
   if(!existing||j===2){c.chains.push(chain);c.bases.push(base);c.gens.push(gen)}
@@ -44,17 +44,34 @@ for(let i=0;i<WORLD.length;i++){
  }
  // Preserve the first twelve Paris/Rome orders and append a structured, varied progression.
  const patterns=[[0,2,1],[1,2,1],[2,2,1],[0,3,1],[1,3,1],[2,3,1],[0,2,2],[1,2,2],[2,2,2],[0,4,1],[1,4,1],[2,4,1],[0,5,1],[1,5,1],[2,5,1]];
- const makeOrder=(needs,n)=>{let cost=needs.reduce((sum,[id,q])=>sum+2**(ITEMS[id].level-1)*q,0);return {name:CUSTOMER_NAMES[(n+i*3)%CUSTOMER_NAMES.length],quote:['A little treat for today.','Something to share, please!','My favorite local specialty.','A sweet surprise for a friend.'][n%4],needs,coins:Math.round(10+cost*7),gems:Math.max(1,Math.ceil(cost/10))}};
+ const makeOrder=(needs,n,vip)=>{let cost=needs.reduce((sum,[id,q])=>sum+2**(ITEMS[id].level-1)*q,0);return vip?{name:'VIP '+CUSTOMER_NAMES[(n+i*3)%CUSTOMER_NAMES.length],quote:'A grand order for a very special guest!',vip:true,needs,coins:Math.round((10+cost*7)*1.25),gems:Math.max(1,Math.ceil(cost/10))+3}:{name:CUSTOMER_NAMES[(n+i*3)%CUSTOMER_NAMES.length],quote:(c.vacation?['Beach snacks, please!','Something cool for the sunbeds!','A holiday treat for two.','Postcard-perfect, please!']:['A little treat for today.','Something to share, please!','My favorite local specialty.','A sweet surprise for a friend.'])[n%4],needs,coins:Math.round(10+cost*7),gems:Math.max(1,Math.ceil(cost/10))}};
  for(const [chain,tier,qty] of patterns)c.catalog.push(makeOrder([[c.bases[chain]+tier,qty]],c.catalog.length));
- while(c.catalog.length<c.goal+6){let n=c.catalog.length, a=n%3,b=(a+1)%3,l=2+n%3,m=2+(n+1)%2;c.catalog.push(makeOrder([[c.bases[a]+l,1],[c.bases[b]+m,1]],n))}
+ while(c.catalog.length<c.goal+6){let n=c.catalog.length, a=n%3,b=(a+1)%3,l=2+n%3,m=2+(n+1)%2;if(c.num>=24&&n%5===0)l=Math.min(5,l+1);
+  if(c.num>=3&&n%9===8)c.catalog.push(makeOrder([[c.bases[a]+4,1],[c.bases[b]+3,1],[c.bases[(a+2)%3]+2,1]],n,true));
+  else c.catalog.push(makeOrder([[c.bases[a]+l,1],[c.bases[b]+m,1]],n))}
  CITIES[key]=c;
 }
+ITEMS[CRATE]={name:'Mystery crate',chain:'Crate',level:0,crate:true,art:'crate'};
+const PERKS={
+'amalfi-coast':{icon:'🍋',name:'Lemon charm',desc:'+10% coins from every order'},
+'swiss-alps':{icon:'🔔',name:'Alpine cowbell',desc:'Energy refills 20% faster'},
+santorini:{icon:'🏺',name:'Blue-dome lantern',desc:'Lucky bakes 12% of the time instead of 8%'},
+maldives:{icon:'🐚',name:'Lagoon seashell',desc:'Sweet Jar fills after 20 merges instead of 25'},
+bali:{icon:'🌺',name:'Frangipani garland',desc:'Speedy orders give you 1 extra minute'},
+cancun:{icon:'🪅',name:'Mini piñata',desc:'45% card-pack chance per order instead of 35%'},
+hawaii:{icon:'🌸',name:'Flower lei',desc:'10% chance a generator tap costs no energy'},
+seychelles:{icon:'🥥',name:'Coco de mer',desc:'+1 gem on every order'},
+lapland:{icon:'🦌',name:'Reindeer bell',desc:'Daily gift coins doubled'},
+transylvania:{icon:'🗝️',name:'Castle key',desc:'Crates open into level-2 ingredients'}};
+function hasPerk(s,k){return !!(s&&Array.isArray(s.souvenirs)&&s.souvenirs.includes(k))}
 const COLS=6,ROWS=7,SIZE=COLS*ROWS;
+const CRATE_CELLS=[37,40,31,34,36,41,30,35,25,28,32,39];
+function crateCount(c){return c.vacation||c.num<2?0:Math.min(8,2+Math.floor(c.num/6))}
 const KEY='sweet-passport-save-v2', OLD_KEY='sweet-passport-save-v1', MAX=100, REGEN=60000, RUSH=180000, LUCKY=.08;
 const FACTS=WORLD.facts||root.SweetFacts||{};
-function chapter(city){let c=CITIES[city],a=c.bases[0],b=c.bases[1];let d=c.bases[2],board=Array(SIZE).fill(null);[[7,c.gens[0]],[10,c.gens[1]],[8,c.gens[2]],[13,a],[14,a],[16,b],[17,b],[19,a+1],[22,b+1],[25,a],[27,b],[15,d],[18,d],[20,d+1]].forEach(([i,id])=>board[i]=id);return {board,completed:0,orders:[0,1,2],nextOrder:3,discovered:[a,a+1,b,b+1,d,d+1,...c.gens],decor:0,pantry:[],signatureDone:[]}}
-function fresh(now=Date.now()){return {...chapter('paris'),city:'paris',chapters:{},energy:100,coins:120,gems:12,lastEnergy:now,merges:0,claimedChests:0,daily:'',streak:0,tutorial:false,haptics:true,orderTimes:[now,now,now],sound:true,legacyRome:false,premium:{demo:false,boosts:0,energyPacks:0},missions:{date:'',merges:0,orders:0,claimed:[]}}}
-function validChapter(s,city){let c=CITIES[city];return !!(s&&c&&Array.isArray(s.board)&&[SIZE,63].includes(s.board.length)&&(!s.pantry||(Array.isArray(s.pantry)&&s.pantry.every(x=>c.ids.includes(x)&&!ITEMS[x].generator)))&&s.board.every(x=>x===null||(ITEMS[x]&&c.ids.includes(x)))&&c.gens.slice(0,2).every(g=>s.board.filter(x=>x===g).length===1)&&s.board.filter(x=>x===c.gens[2]).length<=1&&Number.isInteger(s.completed)&&s.completed>=0&&Number.isInteger(s.nextOrder)&&s.nextOrder>=3&&Array.isArray(s.orders)&&s.orders.length===3&&s.orders.every(x=>Number.isInteger(x)&&c.catalog[x])&&Array.isArray(s.discovered))}
+function chapter(city){let c=CITIES[city],a=c.bases[0],b=c.bases[1];let d=c.bases[2],board=Array(SIZE).fill(null);[[7,c.gens[0]],[10,c.gens[1]],[8,c.gens[2]],[13,a],[14,a],[16,b],[17,b],[19,a+1],[22,b+1],[25,a],[27,b],[15,d],[18,d],[20,d+1]].forEach(([i,id])=>board[i]=id);CRATE_CELLS.filter(i=>board[i]===null).slice(0,crateCount(c)).forEach(i=>board[i]=CRATE);return {board,completed:0,orders:[0,1,2],nextOrder:3,discovered:[a,a+1,b,b+1,d,d+1,...c.gens],decor:0,pantry:[],signatureDone:[]}}
+function fresh(now=Date.now()){return {...chapter('paris'),city:'paris',chapters:{},energy:100,coins:120,gems:12,lastEnergy:now,merges:0,claimedChests:0,daily:'',streak:0,tutorial:false,haptics:true,orderTimes:[now,now,now],sound:true,legacyRome:false,premium:{demo:false,boosts:0,energyPacks:0},missions:{date:'',merges:0,orders:0,claimed:[]},souvenirs:[]}}
+function validChapter(s,city){let c=CITIES[city];return !!(s&&c&&Array.isArray(s.board)&&[SIZE,63].includes(s.board.length)&&(!s.pantry||(Array.isArray(s.pantry)&&s.pantry.every(x=>c.ids.includes(x)&&!ITEMS[x].generator)))&&s.board.every(x=>x===null||x===CRATE||(ITEMS[x]&&c.ids.includes(x)))&&c.gens.slice(0,2).every(g=>s.board.filter(x=>x===g).length===1)&&s.board.filter(x=>x===c.gens[2]).length<=1&&Number.isInteger(s.completed)&&s.completed>=0&&Number.isInteger(s.nextOrder)&&s.nextOrder>=3&&Array.isArray(s.orders)&&s.orders.length===3&&s.orders.every(x=>Number.isInteger(x)&&c.catalog[x])&&Array.isArray(s.discovered))}
 function valid(s){return !!(s&&validChapter(s,s.city)&&s.chapters&&Object.entries(s.chapters).every(([city,ch])=>city!==s.city&&validChapter(ch,city))&&['energy','coins','gems','lastEnergy','merges','claimedChests'].every(k=>Number.isFinite(s[k])&&s[k]>=0)&&s.energy<=MAX*3&&typeof s.sound==='boolean'&&typeof s.daily==='string')}
 function migrate(old,now=Date.now()){let s=fresh(now);if(!validChapter(old,'paris'))return s;for(let key of ['board','completed','orders','nextOrder','discovered','energy','coins','gems','lastEnergy','pantry'])if(old[key]!==undefined)s[key]=old[key];return valid(s)?upgrade(s):fresh(now)}
 function upgrade(s){
@@ -79,6 +96,7 @@ function upgrade(s){
  for(const k of ['stars','starChests'])if(!Number.isInteger(s.album[k]))s.album[k]=0;if(!Array.isArray(s.album.sets))s.album.sets=[];
  if(!s.boosters||typeof s.boosters!=='object')s.boosters={star:1,twin:1};for(const k of ['star','twin'])if(!Number.isInteger(s.boosters[k])||s.boosters[k]<0)s.boosters[k]=0;
  if(!Number.isInteger(s.jar)||s.jar<0)s.jar=0;
+ if(!Array.isArray(s.souvenirs))s.souvenirs=[];s.souvenirs=s.souvenirs.filter(k=>PERKS[k]);
  missionState(s);return s;
 }
 function ensureGenerator(s){let c=CITIES[s.city];if(!s.board.includes(c.gens[2])){let i=s.board.indexOf(null);if(i>=0){s.board[i]=c.gens[2];discover(s,c.gens[2]);}}}
@@ -86,24 +104,31 @@ function missionState(s,now=Date.now()){let date=day(now);if(!s.missions||s.miss
 const MISSIONS=[{key:'merges',goal:20,coins:90,gems:2,label:'Merge 20 treats'},{key:'orders',goal:5,coins:120,gems:3,label:'Deliver 5 orders'}];
 function claimMission(s,i){let m=missionState(s),task=MISSIONS[i];if(!task||m.claimed.includes(i)||m[task.key]<task.goal)return {ok:false,msg:'Mission not ready.'};m.claimed.push(i);s.coins+=task.coins;s.gems+=task.gems;return {ok:true,kind:'reward',msg:'Mission complete! +'+task.coins+' coins · +'+task.gems+' gems'}}
 function decorate(s){let n=s.decor||0,cost=[250,650,1200][n];if(!cost||s.coins<cost)return {ok:false,msg:cost?'Not enough coins.':'Café fully decorated!'};s.coins-=cost;s.decor=n+1;return {ok:true,kind:'reward',msg:'Your café is even sweeter!'}}
-function regen(s,now=Date.now()){if(s.energy>=MAX){s.lastEnergy=now;return false}let add=Math.max(0,Math.floor((now-s.lastEnergy)/REGEN));if(!add)return false;s.energy=Math.min(MAX,s.energy+add);s.lastEnergy=s.energy===MAX?now:s.lastEnergy+add*REGEN;return true}
+function regenMs(s){return hasPerk(s,'swiss-alps')?REGEN*.8:REGEN}
+function regen(s,now=Date.now()){if(s.energy>=MAX){s.lastEnergy=now;return false}const R=regenMs(s);let add=Math.max(0,Math.floor((now-s.lastEnergy)/R));if(!add)return false;s.energy=Math.min(MAX,s.energy+add);s.lastEnergy=s.energy===MAX?now:s.lastEnergy+add*R;return true}
 function discover(s,id){if(!s.discovered.includes(id))s.discovered.push(id)}
-function generate(s,i,now=Date.now(),rand=Math.random){regen(s,now);let it=ITEMS[s.board[i]];if(!it?.generator)return {ok:false,msg:'Choose a generator.'};if(!s.energy)return {ok:false,msg:'Out of energy! Refill or wait.'};let empty=s.board.map((v,j)=>v===null?j:-1).filter(j=>j>=0).sort((a,b)=>Math.abs(a%COLS-i%COLS)+Math.abs(Math.floor(a/COLS)-Math.floor(i/COLS))-(Math.abs(b%COLS-i%COLS)+Math.abs(Math.floor(b/COLS)-Math.floor(i/COLS))));if(!empty.length)return {ok:false,msg:'Table full. Merge or sell a treat.'};if(s.energy===MAX)s.lastEnergy=now;s.energy--;let lucky=rand()<LUCKY,id=it.generator+(lucky?1:0);s.board[empty[0]]=id;discover(s,id);return lucky?{ok:true,index:empty[0],id,lucky:true,kind:'merge',msg:'Lucky bake! A '+ITEMS[id].name+' straight from the oven!'}:{ok:true,index:empty[0],id,kind:'generate',msg:'Fresh '+ITEMS[id].name+'!'}}
-function move(s,from,to){if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<0||from>=SIZE||to>=SIZE||from===to||s.board[from]===null)return {ok:false};let a=s.board[from],b=s.board[to];if(a===b&&!ITEMS[a].generator&&ITEMS[a].level<6){s.board[from]=null;s.board[to]=a+1;discover(s,a+1);s.merges++;missionState(s).merges++;ensureGenerator(s);const jar=s.jar!==undefined&&jarAdd(s);return {ok:true,merged:true,id:a+1,index:to,from,jar,kind:'merge',msg:'Sweet! '+ITEMS[a+1].name+'!'+(jar?' · Sweet Jar full: +20 energy!':'')}}if(b===null||a!==b){s.board[to]=a;s.board[from]=b;return {ok:true,kind:'move'}}return {ok:false,msg:'This treat is at its maximum level.'}}
+function generate(s,i,now=Date.now(),rand=Math.random){regen(s,now);let it=ITEMS[s.board[i]];if(!it?.generator)return {ok:false,msg:'Choose a generator.'};const free=CITIES[s.city].vacation&&!complete(s,s.city);if(!s.energy&&!free)return {ok:false,msg:'Out of energy! Refill or wait.'};let empty=s.board.map((v,j)=>v===null?j:-1).filter(j=>j>=0).sort((a,b)=>Math.abs(a%COLS-i%COLS)+Math.abs(Math.floor(a/COLS)-Math.floor(i/COLS))-(Math.abs(b%COLS-i%COLS)+Math.abs(Math.floor(b/COLS)-Math.floor(i/COLS))));if(!empty.length)return {ok:false,msg:'Table full. Merge or sell a treat.'};let lucky=rand()<LUCKY+(hasPerk(s,'santorini')?.04:0),lei=!free&&hasPerk(s,'hawaii')&&rand()<.1;if(!free&&!lei){if(s.energy===MAX)s.lastEnergy=now;s.energy--}let id=it.generator+(lucky?1:0);s.board[empty[0]]=id;discover(s,id);const tail=lei?' · 🌸 Free bake!':'';return lucky?{ok:true,index:empty[0],id,lucky:true,free,kind:'merge',msg:'Lucky bake! A '+ITEMS[id].name+' straight from the oven!'+tail}:{ok:true,index:empty[0],id,free,kind:'generate',msg:'Fresh '+ITEMS[id].name+'!'+tail}}
+function move(s,from,to){if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<0||from>=SIZE||to>=SIZE||from===to||s.board[from]===null)return {ok:false};let a=s.board[from],b=s.board[to];if(a===CRATE||b===CRATE)return {ok:false,msg:'Crates stay put. Merge a treat next to one to open it!'};if(a===b&&!ITEMS[a].generator&&ITEMS[a].level<6){const before=complete(s,s.city);s.board[from]=null;s.board[to]=a+1;discover(s,a+1);s.merges++;missionState(s).merges++;ensureGenerator(s);const jar=s.jar!==undefined&&jarAdd(s),opened=openCrates(s,to),stamp=!before&&complete(s,s.city),postcard=stamp&&CITIES[s.city].vacation?claimPostcard(s,s.city):null;return {ok:true,merged:true,id:a+1,index:to,from,jar,opened,stamp,postcard,kind:'merge',msg:'Sweet! '+ITEMS[a+1].name+'!'+(opened.length?' · 📦 Crate opened!':'')+(jar?' · Sweet Jar full: +20 energy!':'')}}if(b===null||a!==b){s.board[to]=a;s.board[from]=b;return {ok:true,kind:'move'}}return {ok:false,msg:'This treat is at its maximum level.'}}
+function openCrates(s,at,rand=Math.random){const c=CITIES[s.city],out=[],col=at%COLS;for(const n of [at-COLS,at+COLS,col>0?at-1:-1,col<COLS-1?at+1:-1]){if(n<0||n>=SIZE||s.board[n]!==CRATE)continue;const id=c.bases[Math.floor(rand()*3)%3]+(hasPerk(s,'transylvania')?1:0);s.board[n]=id;discover(s,id);out.push(n)}return out}
+function crates(s){return s.board.filter(x=>x===CRATE).length}
 function amount(s,id){return s.board.filter(x=>x===id).length}
 function catalog(s){return CITIES[s.city].catalog}
 function canDeliver(s,slot){let order=catalog(s)[s.orders[slot]];return !!order&&order.needs.every(([id,n])=>amount(s,id)>=n)}
 function count(s,city){return s.city===city?s.completed:s.chapters[city]?.completed||0}
 function total(s){return ROUTE.reduce((n,city)=>n+count(s,city),0)}
-function isRush(s,slot){return s.orders[slot]%4===3}
-function rushLeft(s,slot,now=Date.now()){return isRush(s,slot)?Math.max(0,RUSH-(now-(s.orderTimes?.[slot]??now))):0}
-function deliver(s,slot,now=Date.now(),rand=Math.random){if(!canDeliver(s,slot))return {ok:false,msg:'You still need a few treats.'};let before=complete(s,s.city),o=catalog(s)[s.orders[slot]],bonus=rushLeft(s,slot,now)>0?Math.round(o.coins*.5):0;for(let [id,n] of o.needs)for(let k=0;k<n;k++)s.board[s.board.indexOf(id)]=null;s.coins+=o.coins+bonus;s.gems+=o.gems;s.completed++;missionState(s).orders++;ensureGenerator(s);s.orders[slot]=s.nextOrder%catalog(s).length;s.nextOrder++;if(!Array.isArray(s.orderTimes))s.orderTimes=[now,now,now];s.orderTimes[slot]=now;const pack=s.album&&rand()<.35?openPack(s,'snack',rand):null,ups=s.album?levelUps(s):[];return {ok:true,kind:'deliver',bonus,pack,ups,stamp:!before&&complete(s,s.city),msg:'Delivered! +'+(o.coins+bonus)+' coins · +'+o.gems+' gems'+(bonus?' · ⚡ speedy bonus!':'')}}
-function sell(s,i){let id=s.board[i];if(!id||ITEMS[id].generator)return {ok:false};let coins=ITEMS[id].level*2;s.board[i]=null;ensureGenerator(s);s.coins+=coins;return {ok:true,kind:'sell',msg:'Sold for '+coins+' coins.'}}
+function isRush(s,slot){return !CITIES[s.city].vacation&&s.orders[slot]%4===3}
+function rushLeft(s,slot,now=Date.now()){return isRush(s,slot)?Math.max(0,RUSH+(hasPerk(s,'bali')?60000:0)-(now-(s.orderTimes?.[slot]??now))):0}
+function deliver(s,slot,now=Date.now(),rand=Math.random){if(!canDeliver(s,slot))return {ok:false,msg:'You still need a few treats.'};let before=complete(s,s.city),o=catalog(s)[s.orders[slot]],bonus=rushLeft(s,slot,now)>0?Math.round(o.coins*.5):0,coins=orderCoins(s,o),gems=o.gems+(hasPerk(s,'seychelles')?1:0);for(let [id,n] of o.needs)for(let k=0;k<n;k++)s.board[s.board.indexOf(id)]=null;s.coins+=coins+bonus;s.gems+=gems;s.completed++;missionState(s).orders++;ensureGenerator(s);s.orders[slot]=s.nextOrder%catalog(s).length;s.nextOrder++;if(!Array.isArray(s.orderTimes))s.orderTimes=[now,now,now];s.orderTimes[slot]=now;const pack=!s.album?null:o.vip?openPack(s,'gourmet',rand):rand()<(hasPerk(s,'cancun')?.45:.35)?openPack(s,'snack',rand):null,ups=s.album?levelUps(s):[],stamp=!before&&complete(s,s.city),postcard=stamp&&CITIES[s.city].vacation?claimPostcard(s,s.city):null;return {ok:true,kind:'deliver',bonus,pack,ups,stamp,postcard,vip:!!o.vip,msg:'Delivered! +'+(coins+bonus)+' coins · +'+gems+' gems'+(bonus?' · ⚡ speedy bonus!':'')+(o.vip?' · 👑 VIP pack!':'')}}
+function orderCoins(s,o){return hasPerk(s,'amalfi-coast')?Math.round(o.coins*1.1):o.coins}
+const POSTCARD={gems:25,energy:50};
+function claimPostcard(s,city){if(!Array.isArray(s.souvenirs))s.souvenirs=[];if(!PERKS[city]||s.souvenirs.includes(city))return null;s.souvenirs.push(city);s.gems+=POSTCARD.gems;addEnergy(s,POSTCARD.energy);if(s.boosters)s.boosters.star++;return {city,perk:PERKS[city]}}
+function sell(s,i){let id=s.board[i];if(!id||ITEMS[id].generator||ITEMS[id].crate)return {ok:false};let coins=ITEMS[id].level*2;s.board[i]=null;ensureGenerator(s);s.coins+=coins;return {ok:true,kind:'sell',msg:'Sold for '+coins+' coins.'}}
 function refill(s,now=Date.now(),currency='gems'){regen(s,now);if(s.energy===MAX)return {ok:false,msg:'Energy is already full.'};let cost=currency==='coins'?120:5,qty=currency==='coins'?25:50;if(!['coins','gems'].includes(currency)||s[currency]<cost)return {ok:false,msg:'Not enough '+currency+'.'};s[currency]-=cost;s.energy=Math.min(MAX,s.energy+qty);if(s.energy===MAX)s.lastEnergy=now;return {ok:true,kind:'reward',msg:'Energy replenished!'}}
 function snapshot(s){let {board,completed,orders,nextOrder,discovered,decor,pantry,signatureDone}=s;return {board,completed,orders,nextOrder,discovered,decor,pantry,signatureDone}}
 function recipesFound(s,city){const ch=s.city===city?s:s.chapters[city];return CITIES[city].ids.filter(id=>!ITEMS[id].generator&&ch?.discovered.includes(id)).length}
 function complete(s,city){return count(s,city)>=CITIES[city].goal&&recipesFound(s,city)===18}
-function available(s,city){let i=ROUTE.indexOf(city);return i===0||(i===1&&s.legacyRome)||i>0&&ROUTE.slice(0,i).every((key)=>complete(s,key)||(key==='paris'&&s.legacyRome))}
+function available(s,city){let i=ROUTE.indexOf(city);return i===0||(city==='rome'&&s.legacyRome)||i>0&&ROUTE.slice(0,i).every((key)=>CITIES[key].vacation||complete(s,key)||(key==='paris'&&s.legacyRome))}
+function prevCity(city){let i=ROUTE.indexOf(city)-1;while(i>=0&&CITIES[ROUTE[i]].vacation)i--;return ROUTE[i]}
 function nextCity(city){return ROUTE[ROUTE.indexOf(city)+1]}
 function travel(s,city){if(!CITIES[city]||!available(s,city))return {ok:false,msg:'Finish the previous destination first.'};if(s.city===city)return {ok:true};s.chapters[s.city]=snapshot(s);let next=s.chapters[city]||chapter(city);delete s.chapters[city];Object.assign(s,next,{city});const t=Date.now();s.orderTimes=[t,t,t];ensureGenerator(s);return {ok:true,kind:'reward',msg:'Welcome to '+CITIES[city].name+'!'}}
 const PREMIUM_PRODUCTS=[
@@ -123,7 +148,7 @@ function expressEnergy(s,now=Date.now()){
 function magicWhisk(s,i){
  const id=s.board[i],it=ITEMS[id];
  if(!s.premium?.demo||!s.premium.boosts)return {ok:false,msg:'No demo Magic Whisks left.'};
- if(!it||it.generator||it.level>=6)return {ok:false,msg:'Select a treat below level 6.'};
+ if(!it||it.generator||it.crate||it.level>=6)return {ok:false,msg:'Select a treat below level 6.'};
  s.premium.boosts--;s.board[i]=id+1;discover(s,id+1);return {ok:true,kind:'merge',index:i,msg:'Magic Whisk! '+ITEMS[id+1].name};
 }
 function signatureOrders(s){
@@ -151,7 +176,7 @@ function chest(s){if(!chests(s))return {ok:false,msg:'Deliver three orders to ea
 function day(now=Date.now()){return new Date(now).toISOString().slice(0,10)}
 function dailyReward(step){return {coins:50+step*10,gems:step===7?5:step===4?2:0}}
 function streakStep(s,now=Date.now()){const today=day(now),alive=s.daily===today||s.daily===day(now-864e5),n=alive?(s.streak||0):0;return s.daily===today?(n-1)%7+1:n%7+1}
-function daily(s,now=Date.now()){if(s.daily===day(now))return {ok:false,msg:'Come back tomorrow!'};const step=streakStep(s,now);s.streak=(s.daily===day(now-864e5)?(s.streak||0):0)+1;s.daily=day(now);const r=dailyReward(step);s.coins+=r.coins;s.gems+=r.gems;const pack=s.album&&(step===7||step===4)?openPack(s,step===7?'gourmet':'snack'):null;let energyGain=Math.min(MAX-s.energy,30);s.energy+=energyGain;if(s.energy===MAX)s.lastEnergy=now;return {ok:true,kind:'reward',pack,msg:'Day '+s.streak+' streak! +'+r.coins+' coins'+(r.gems?' · +'+r.gems+' gems':'')+(energyGain?' · +'+energyGain+' energy':'')}}
+function daily(s,now=Date.now()){if(s.daily===day(now))return {ok:false,msg:'Come back tomorrow!'};const step=streakStep(s,now);s.streak=(s.daily===day(now-864e5)?(s.streak||0):0)+1;s.daily=day(now);const r=dailyReward(step);if(hasPerk(s,'lapland'))r.coins*=2;s.coins+=r.coins;s.gems+=r.gems;const pack=s.album&&(step===7||step===4)?openPack(s,step===7?'gourmet':'snack'):null;let energyGain=Math.min(MAX-s.energy,30);s.energy+=energyGain;if(s.energy===MAX)s.lastEnergy=now;return {ok:true,kind:'reward',pack,msg:'Day '+s.streak+' streak! +'+r.coins+' coins'+(r.gems?' · +'+r.gems+' gems':'')+(energyGain?' · +'+energyGain+' energy':'')}}
 
 // ---- v4 reward engine: levels, card album, packs, boosters, sweet jar ----
 const JAR=25;
@@ -160,9 +185,9 @@ function levelNeed(l){return 3+Math.floor(l/2)}
 function levelInfo(s){let t=total(s),l=1;while(t>=levelNeed(l)){t-=levelNeed(l);l++}return {level:l,have:t,need:levelNeed(l)}}
 function level(s){return levelInfo(s).level}
 function levelReward(l){return {coins:60+l*10,gems:3+Math.floor(l/10),energy:40,pack:'gourmet',booster:l%10===0?'twin':l%5===0?'star':null}}
-const SET_NAMES=['Mediterranean Mornings','Café Capitals','Honey & Spice','Golden East','Pacific to Plaza','New World Bakes','Southern Sun','Northern Lights'];
+const SET_NAMES=['Mediterranean Mornings','Café Capitals','Honey & Spice','Golden East','Pacific to Plaza','Caribbean Nights','Latin Rhythms','Southern Sun','Old Towns & Islands','Northern Lights'];
 const CARDS=[],SETS=[];
-ROUTE.forEach((city,ci)=>{const c=CITIES[city],set=Math.floor(ci/4);if(!SETS[set])SETS[set]={name:SET_NAMES[set]||'Collection '+(set+1),cards:[],coins:150+set*60,gems:6+set*3,energy:50};
+CITY_ROUTE.forEach((city,ci)=>{const c=CITIES[city],set=Math.floor(ci/4);if(!SETS[set])SETS[set]={name:SET_NAMES[set]||'Collection '+(set+1),cards:[],coins:150+set*60,gems:6+set*3,energy:50};
  [[0,5],[1,5],[2,4]].forEach(([chain,tier],k)=>{const id=c.bases[chain]+tier,stars=Math.min(5,1+Math.floor(ci/7)+(k===1?1:0));const card={key:city+'-'+k,item:id,city,set,stars,name:ITEMS[id].name};CARDS.push(card);SETS[set].cards.push(card.key)})});
 const CARD={};CARDS.forEach(c=>CARD[c.key]=c);
 const ALBUM_PRIZE={coins:3000,gems:150,energy:200};
@@ -177,9 +202,10 @@ function openPack(s,type='snack',rand=Math.random){
  while(a.stars>=STAR_CHEST){a.stars-=STAR_CHEST;a.starChests++;out.starChest++;addEnergy(s,40);s.gems+=5;s.boosters.twin++}
  return out}
 function levelUps(s){const out=[];while(level(s)>s.lvlClaimed){s.lvlClaimed++;const r=levelReward(s.lvlClaimed);s.coins+=r.coins;s.gems+=r.gems;addEnergy(s,r.energy);if(r.booster)s.boosters[r.booster]++;out.push({level:s.lvlClaimed,reward:r,pack:openPack(s,r.pack)})}return out}
-function jarAdd(s){s.jar=(s.jar||0)+1;if(s.jar>=JAR){s.jar=0;addEnergy(s,20);return true}return false}
-function useStar(s,i){const id=s.board[i],it=ITEMS[id];if(!s.boosters.star)return {ok:false,msg:'No Sugar Stars left. Earn them from levels and album sets.'};if(!it||it.generator||it.level>=6)return {ok:false,msg:'Select a treat below level 6.'};s.boosters.star--;s.board[i]=id+1;discover(s,id+1);return {ok:true,kind:'merge',index:i,msg:'Sugar Star! '+ITEMS[id+1].name}}
-function useTwin(s,i){const id=s.board[i],it=ITEMS[id];if(!s.boosters.twin)return {ok:false,msg:'No Twin Whisks left. Earn them from levels and star chests.'};if(!it||it.generator)return {ok:false,msg:'Select a treat to copy.'};const e=s.board.indexOf(null);if(e<0)return {ok:false,msg:'Make room on your table first.'};s.boosters.twin--;s.board[e]=id;return {ok:true,kind:'generate',index:e,from:i,msg:'Twin Whisk! Another '+it.name}}
-root.SweetModel={levelInfo,levelNeed,JAR,addEnergy,level,levelReward,CARDS,CARD,SETS,ALBUM_PRIZE,STAR_CHEST,openPack,levelUps,jarAdd,useStar,useTwin,FACTS,RUSH,LUCKY,isRush,rushLeft,dailyReward,streakStep,COLS,ROWS,SIZE,PREMIUM_PRODUCTS,enablePremiumDemo,expressEnergy,magicWhisk,signatureOrders,canSignature,deliverSignature,restorePantry,ITEMS,ORDERS,ROME,CITIES,ROUTE,recipesFound,complete,nextCity,upgrade,missionState,MISSIONS,claimMission,decorate,KEY,OLD_KEY,MAX,REGEN,fresh,valid,migrate,regen,generate,move,amount,catalog,canDeliver,deliver,sell,refill,count,total,available,travel,chests,chest,day,daily};
+function jarNeed(s){return hasPerk(s,'maldives')?20:JAR}
+function jarAdd(s){s.jar=(s.jar||0)+1;if(s.jar>=jarNeed(s)){s.jar=0;addEnergy(s,20);return true}return false}
+function useStar(s,i){const id=s.board[i],it=ITEMS[id];if(!s.boosters.star)return {ok:false,msg:'No Sugar Stars left. Earn them from levels and album sets.'};if(!it||it.generator||it.crate||it.level>=6)return {ok:false,msg:'Select a treat below level 6.'};s.boosters.star--;s.board[i]=id+1;discover(s,id+1);return {ok:true,kind:'merge',index:i,msg:'Sugar Star! '+ITEMS[id+1].name}}
+function useTwin(s,i){const id=s.board[i],it=ITEMS[id];if(!s.boosters.twin)return {ok:false,msg:'No Twin Whisks left. Earn them from levels and star chests.'};if(!it||it.generator||it.crate)return {ok:false,msg:'Select a treat to copy.'};const e=s.board.indexOf(null);if(e<0)return {ok:false,msg:'Make room on your table first.'};s.boosters.twin--;s.board[e]=id;return {ok:true,kind:'generate',index:e,from:i,msg:'Twin Whisk! Another '+it.name}}
+root.SweetModel={CITY_ROUTE,CRATE,PERKS,POSTCARD,hasPerk,regenMs,jarNeed,prevCity,openCrates,crates,orderCoins,claimPostcard,levelInfo,levelNeed,JAR,addEnergy,level,levelReward,CARDS,CARD,SETS,ALBUM_PRIZE,STAR_CHEST,openPack,levelUps,jarAdd,useStar,useTwin,FACTS,RUSH,LUCKY,isRush,rushLeft,dailyReward,streakStep,COLS,ROWS,SIZE,PREMIUM_PRODUCTS,enablePremiumDemo,expressEnergy,magicWhisk,signatureOrders,canSignature,deliverSignature,restorePantry,ITEMS,ORDERS,ROME,CITIES,ROUTE,recipesFound,complete,nextCity,upgrade,missionState,MISSIONS,claimMission,decorate,KEY,OLD_KEY,MAX,REGEN,fresh,valid,migrate,regen,generate,move,amount,catalog,canDeliver,deliver,sell,refill,count,total,available,travel,chests,chest,day,daily};
 if(typeof module!=='undefined')module.exports=root.SweetModel;
 })(typeof globalThis!=='undefined'?globalThis:window);

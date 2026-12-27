@@ -137,6 +137,88 @@ const MORE=[
 ['Lăptărie',3,'Milk|Sweet cream|Orez cu lapte|Crème caramel|Ice cream sundae|Grand Romanian parfait',['atlas18','atlas19','region1_22','region2_34','atlas22','atlas23']]]]
 ];
 WORLD.push(...MORE);
+
+// v5: eight more cities and ten vacation getaways. Rows keep their slot (ids stay stable); the route order is set below.
+const MORE2=[
+['havana','Havana','Cuba','🇨🇺','¡Hola, La Habana!',[
+['Panadería',0,'Flour|Sweet dough|Pastelito de guayaba|Masa real|Señorita pastry|Havana party cake',['atlas0','atlas1','region0_16','region2_25','atlas4','atlas5']],
+['Dulcería',3,'Milk|Condensed milk|Flan cubano|Arroz con leche|Coconut ice cream|Tres leches tower',['atlas18','atlas19','region2_34','region1_22','atlas20','atlas23']],
+['Fruit cart',2,'Guavas|Guava paste|Guava cookie|Mango cake|Tropical tart|Carnival fruit cake',['atlas12','atlas13','atlas14','atlas15','region0_10','region2_5']]]],
+['new-orleans','New Orleans','United States','🇺🇸','Hey, New Orleans!',[
+['Beignet café',0,'Flour|Beignet dough|Beignet|Sugared beignets|King cake slice|Mardi Gras king cake',['atlas0','atlas1','region2_24','atlas3','atlas4','atlas5']],
+['Praline shop',4,'Pecans|Candied pecans|Pecan praline|Praline tray|Pecan pie slice|Grand pecan pie',['atlas24','atlas25','atlas26','atlas27','region1_17','atlas29']],
+['Sweet kitchen',3,'Milk|Vanilla custard|Bread pudding|Banana caramel sundae|Snowball cup|Jazz parfait',['atlas18','atlas19','region1_18','atlas22','region2_22','atlas23']]]],
+['lima','Lima','Peru','🇵🇪','¡Hola, Lima!',[
+['Panadería',0,'Flour|Fritter dough|Picarones|Alfajor limeño|Turrón de Doña Pepa|Lima fiesta cake',['atlas0','atlas1','region1_14','region0_32','atlas4','atlas5']],
+['Dulces',3,'Milk|Manjar blanco|Suspiro limeño|Arroz zambito|Lúcuma ice cream|Peruvian dessert bowl',['atlas18','atlas19','region2_34','region1_22','atlas20','atlas23']],
+['Fruit market',2,'Purple corn|Fruit compote|Mazamorra morada|Lúcuma cake|Fruit tart|Andes celebration cake',['atlas12','atlas13','atlas14','atlas15','atlas16','atlas17']]]],
+['taipei','Taipei','Taiwan','🇹🇼','Nǐ hǎo, Taipei!',[
+['Bakery',0,'Flour|Pastry dough|Pineapple cake|Sun cake|Egg tart|Taipei gift box',['atlas0','atlas1','region2_30','atlas3','region0_6','region2_31']],
+['Tea house',3,'Milk|Milk tea|Bubble tea|Shaved snow ice|Mango shaved ice|Night-market parfait',['atlas18','atlas19','region2_22','atlas20','region2_23','atlas23']],
+['Rice sweets',5,'Rice flour|Rice dough|Mochi|Taro balls|Red bean cake|Lantern festival tower',['atlas30','atlas31','atlas32','region2_2','region2_12','atlas35']]]],
+['manila','Manila','Philippines','🇵🇭','Mabuhay, Manila!',[
+['Kakanin',5,'Rice flour|Glutinous dough|Bibingka|Puto|Sapin-sapin|Fiesta kakanin tray',['atlas30','atlas31','atlas32','atlas33','atlas34','atlas35']],
+['Ube kitchen',3,'Milk|Ube jam|Leche flan|Ube ice cream|Halo-halo|Ube celebration cake',['atlas18','atlas19','region2_34','atlas20','atlas22','region2_35']],
+['Bakeshop',0,'Flour|Ensaymada dough|Pandesal|Ensaymada|Ube roll|Manila bakeshop tower',['atlas0','atlas1','region2_24','region1_8','atlas4','atlas5']]]],
+['prague','Prague','Czechia','🇨🇿','Ahoj, Praha!',[
+['Pekárna',0,'Flour|Yeast dough|Kolache|Trdelník|Buchty tray|Old Town pastry tower',['atlas0','atlas1','region0_16','region0_12','region0_7','region0_13']],
+['Čokoláda',1,'Cocoa|Chocolate|Chocolate truffle|Chocolate cream|Chocolate tart|Prague chocolate torte',['atlas6','atlas7','atlas8','atlas9','atlas10','region0_35']],
+['Ovoce',2,'Plums|Plum jam|Jam cookie|Fruit dumpling|Fruit tart|Bohemian fruit cake',['atlas12','atlas13','region0_26','atlas15','atlas16','atlas17']]]],
+['copenhagen','Copenhagen','Denmark','🇩🇰','Hej, København!',[
+['Bageri',0,'Flour|Laminated dough|Kanelsnegl|Wienerbrød|Kringle|Danish kringle tower',['atlas0','atlas1','region1_8',3,'region2_25','atlas5']],
+['Konditori',1,'Cocoa|Chocolate|Flødebolle|Chocolate cake slice|Chocolate tart|Birthday lagkage',['atlas6','atlas7','region0_20','region0_21','atlas10','atlas11']],
+['Bær',2,'Strawberries|Berry jam|Jam cookie|Strawberry tart|Æbleskiver|Summer berry lagkage',['atlas12','atlas13','region0_26','atlas16','region1_16','region2_15']]]],
+['edinburgh','Edinburgh','Scotland, UK','🇬🇧','Hello, Edinburgh!',[
+['Bakehouse',0,'Flour|Shortbread dough|Shortbread|Scone|Empire biscuit|Highland tea stand',['atlas0','atlas1','region1_16','atlas2','region0_26','atlas5']],
+['Berry glen',2,'Raspberries|Raspberry jam|Raspberry cookie|Cranachan|Berry tart|Dundee cake',['atlas12','atlas13','atlas14','atlas22','atlas16','atlas17']],
+['Tablet shop',3,'Milk|Condensed milk|Tablet fudge|Caramel pudding|Ice cream sundae|Castle dessert bowl',['atlas18','atlas19','region0_4','region2_34','atlas22','atlas23']]]]
+];
+const VACATIONS=[
+['amalfi-coast','Amalfi Coast','Italy','🇮🇹','Benvenuti, Amalfi Coast!',[
+['Lemon grove',2,'Lemons|Lemon curd|Lemon biscuit|Delizia al limone|Lemon tart|Lemon garden cake'],
+['Granita kiosk',3,'Milk|Lemon cream|Granita cup|Gelato cone|Seaside sundae|Cliffside parfait'],
+['Sfogliatella bakery',0,'Flour|Layered dough|Sfogliatella|Lobster-tail pastry|Babà|Coastal pastry tower']]],
+['swiss-alps','Swiss Alps','Switzerland','🇨🇭','Grüezi, Swiss Alps!',[
+['Chalet chocolate',1,'Cocoa|Alpine chocolate|Chocolate praline|Chocolate fondue|Chocolate tart|Matterhorn chocolate cake'],
+['Mountain dairy',3,'Milk|Double cream|Meringue|Meringue with cream|Cream sundae|Alpine dessert bowl'],
+['Nut bakery',4,'Walnuts|Caramel walnuts|Nut biscuit|Engadine nut tart|Nut tart tray|Grand Engadine torte']]],
+['santorini','Santorini','Greece','🇬🇷','Kalimera, Santorini!',[
+['Seaside bakery',0,'Flour|Sweet dough|Melitinia|Koulourakia|Lemon pie|Sunset pastry tower'],
+['Honey terrace',4,'Almonds|Honey nuts|Pasteli|Baklava|Nut pie|Caldera honey platter'],
+['Yogurt bar',3,'Milk|Greek yogurt|Yogurt cup|Frozen yogurt|Fruit parfait|Blue-dome parfait']]],
+['maldives','Maldives','Maldives','🇲🇻','Welcome to the Maldives!',[
+['Coconut hut',3,'Coconut milk|Coconut cream|Coconut pudding|Coconut ice cream|Tropical sundae|Lagoon parfait'],
+['Fruit raft',2,'Papayas|Fruit jam|Fruit cookie|Mango cake|Tropical tart|Island fruit cake'],
+['Beach kitchen',0,'Flour|Sweet dough|Coconut bun|Banana bread|Fruit roll|Overwater party cake']]],
+['bali','Bali','Indonesia','🇮🇩','Om swastiastu, Bali!',[
+['Klepon stall',5,'Rice flour|Pandan dough|Klepon|Dadar gulung|Kue lapis|Temple festival tower'],
+['Smoothie shack',3,'Milk|Coconut cream|Smoothie bowl|Coconut ice cream|Dragon-fruit sundae|Rice-terrace parfait'],
+['Fruit garden',2,'Mangoes|Fruit compote|Fruit cookie|Banana cake|Tropical tart|Bali fruit cake']]],
+['cancun','Cancún','Mexico','🇲🇽','¡Bienvenidos a Cancún!',[
+['Beach churros',0,'Flour|Churro dough|Churros|Marquesita|Coconut pastry|Caribbean pastry tower'],
+['Paleta cart',3,'Milk|Fruit cream|Paleta|Coconut ice cream|Mango sundae|Turquoise parfait'],
+['Cacao hut',1,'Cacao|Mayan chocolate|Chocolate truffle|Chocolate mousse|Chocolate tart|Riviera chocolate cake']]],
+['hawaii','Hawaiʻi','United States','🇺🇸','Aloha, Hawaiʻi!',[
+['Malasada stand',0,'Flour|Sweet dough|Malasada|Filled malasada|Butter mochi|Luau party cake'],
+['Shave-ice shack',3,'Milk|Coconut cream|Shave ice|Haupia|Pineapple sundae|Rainbow shave-ice tower'],
+['Pineapple farm',2,'Pineapples|Pineapple jam|Pineapple cookie|Pineapple upside-down cake|Lilikoi tart|Aloha fruit cake']]],
+['seychelles','Seychelles','Seychelles','🇸🇨','Bonzour, Seychelles!',[
+['Coconut grove',3,'Coconut milk|Coconut cream|Coconut nougat|Coconut ice cream|Ladob sundae|Island dessert bowl'],
+['Cinnamon bakery',0,'Flour|Cinnamon dough|Cinnamon bun|Banana fritter|Vanilla tart|Beach party cake'],
+['Fruit market',2,'Mangoes|Fruit jam|Fruit cookie|Mango cake|Passion-fruit tart|Lagoon fruit cake']]],
+['lapland','Lapland','Finland','🇫🇮','Tervetuloa, Lapland!',[
+['Gingerbread cabin',0,'Flour|Gingerbread dough|Joulutorttu|Gingerbread cookie|Gingerbread house|Santa village cake'],
+['Berry forest',2,'Lingonberries|Berry jam|Berry cookie|Blueberry pie slice|Cloudberry tart|Aurora berry cake'],
+['Cocoa hut',1,'Cocoa|Hot chocolate|Chocolate truffle|Chocolate mousse|Chocolate log slice|Northern-lights yule log']]],
+['transylvania','Transylvania','Romania','🇷🇴','Bine ați venit în Transilvania!',[
+['Chimney-cake stand',0,'Flour|Sweet dough|Kürtőskalács|Cozonac slice|Plum pie|Castle pastry tower'],
+['Mountain dairy',3,'Milk|Sweet cream|Rice pudding|Crème caramel|Berry sundae|Carpathian parfait'],
+['Orchard',2,'Plums|Plum jam|Jam cookie|Apple pie slice|Berry tart|Orchard festival cake']]]
+];
+VACATIONS.forEach(v=>v.push({vacation:true}));
+WORLD.push(...MORE2,...VACATIONS);
+// Travel order: cities with optional vacation getaways in between.
+WORLD.order=['paris','rome','amalfi-coast','barcelona','lisbon','vienna','amsterdam','london','brussels','swiss-alps','athens','santorini','istanbul','marrakech','cairo','dubai','maldives','mumbai','bangkok','bali','seoul','tokyo','singapore','new-york','mexico-city','cancun','havana','new-orleans','los-angeles','hawaii','toronto','montreal','lima','buenos-aires','rio','seychelles','cape-town','sydney','taipei','hong-kong','manila','prague','copenhagen','edinburgh','lapland','stockholm','warsaw','budapest','transylvania','bucharest'];
 const FACTS={
 paris:'Paris\'s Ladurée popularised the modern macaron in the early 1900s by sandwiching two shells around a creamy filling.',
 rome:'Roman maritozzi, cream-filled sweet buns, were traditionally given by young men to their sweethearts.',
@@ -169,7 +251,25 @@ sydney:'Lamingtons are squares of sponge cake dipped in chocolate and rolled in 
 stockholm:'Semla, a cardamom bun filled with almond paste and whipped cream, is traditionally eaten on Fat Tuesday.',
 warsaw:'On Fat Thursday, Poles eat millions of pączki, jam-filled doughnuts, in a single day.',
 budapest:'The Dobos torte, with its shiny caramel top, was created by Budapest confectioner József C. Dobos in the 1880s.',
-bucharest:'Papanași are fried cheese doughnuts served with sour cream and jam, one of Romania\'s best-loved desserts.'
+bucharest:'Papanași are fried cheese doughnuts served with sour cream and jam, one of Romania\'s best-loved desserts.',
+havana:'Pastelitos de guayaba, flaky puff pastries filled with guava paste, are a favourite in Cuban bakeries.',
+'new-orleans':'Beignets, square doughnuts buried in powdered sugar, are the official state doughnut of Louisiana.',
+lima:'Suspiro limeño is a creamy manjar blanco custard topped with meringue. Its name means "sigh of a woman from Lima".',
+taipei:'Pineapple cakes, buttery pastries filled with pineapple jam, are Taiwan\'s best-known edible souvenir.',
+manila:'Halo-halo means "mix-mix" in Filipino: shaved ice layered with sweet beans, fruit, leche flan and ube.',
+prague:'Trdelník, dough wrapped around a stick, grilled and rolled in sugar, is a street-food favourite in Prague\'s Old Town.',
+copenhagen:'In Denmark, Danish pastries are called wienerbrød, "Viennese bread", after the Austrian bakers who inspired them.',
+edinburgh:'Shortbread was traditionally baked in a round and cut into wedges called petticoat tails.',
+'amalfi-coast':'Delizia al limone, a lemon-cream sponge dome, was created on the Amalfi Coast in 1978.',
+'swiss-alps':'Meringues served with thick double cream are a classic of the Gruyère region of Switzerland.',
+santorini:'Melitinia are small Santorini Easter pastries filled with sweet, soft cheese and scented with mastic.',
+maldives:'The Maldives is made of more than 1,000 coral islands, and coconut appears in almost every traditional sweet.',
+bali:'Klepon are pandan rice balls filled with palm sugar that bursts into syrup when you bite in.',
+cancun:'Marquesitas are crispy rolled crêpes from Yucatán, often filled with cheese and caramel.',
+hawaii:'Malasadas came to Hawaiʻi with Portuguese workers from Madeira and the Azores in the late 1800s.',
+seychelles:'The Seychelles grows vanilla and cinnamon, and ladob, ripe bananas simmered in coconut milk, is a local favourite.',
+lapland:'Joulutorttu, star-shaped Finnish Christmas pastries, are traditionally filled with plum jam.',
+transylvania:'Kürtőskalács, or chimney cake, is baked on a spit over embers and is a beloved street treat across Transylvania.'
 };
 root.SweetWorld=WORLD;root.SweetFacts=FACTS;WORLD.facts=FACTS;if(typeof module!=='undefined')module.exports=WORLD;
 })(typeof globalThis!=='undefined'?globalThis:window);

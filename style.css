@@ -217,3 +217,25 @@ body{background:radial-gradient(circle at 12% 8%,#fff1a8 0,#fff1a800 28%),radial
 .fly-coin{position:fixed;left:0;top:0;z-index:41;pointer-events:none;width:22px;height:22px;margin:-11px 0 0 -11px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6b0,#ffb300 60%,#c77800);color:#fff;font:900 12px/1 system-ui;box-shadow:0 2px 4px #8a5a0055}
 @media(prefers-reduced-motion:reduce){.deliver:not(:disabled),.card-inner,.level-burst,.level-burst span,#modal{animation:none}}
 @media(max-width:480px){.pack{grid-template-columns:repeat(2,1fr)}.card-flip{height:150px}.premium-tools .premium-tool{flex-basis:45%}}
+/* ---- v5.0: VIP guests, crates, getaways, postcards & souvenirs ---- */
+.order{position:relative}
+.vip-order{border:2px solid #f5b81c;background:linear-gradient(135deg,#fff7d1,#ffe7a3 55%,#ffd6ec);box-shadow:0 3px 0 #e0a21a,0 0 18px #ffcf4d88}
+.vip{position:absolute;top:-9px;left:12px;z-index:2;background:linear-gradient(#ffd84d,#f59e0b);color:#5a2d00;font:800 11px/1 system-ui,sans-serif;padding:4px 8px;border-radius:999px;box-shadow:0 2px 0 #b86e00;letter-spacing:.3px}
+.vip-order .rush{left:auto;right:12px}
+.map-card.vacation{border:2px solid #34c6d3;background:linear-gradient(#e6fdff,#fff6df);box-shadow:0 3px 0 #2aa7b6}
+.map-card.vacation .map-caption h3{color:#0f7d93}
+.getaway-tag{position:absolute;top:8px;left:8px;z-index:2;background:#13b5c9;color:#fff;font:800 11px/1 system-ui,sans-serif;padding:5px 8px;border-radius:999px;box-shadow:0 2px 0 #0b8090}
+#chapter.vacation{background:linear-gradient(135deg,#d7fbff,#fff1c9 60%,#ffd9ea)}
+#chapter.vacation #chapterTag{background:#13b5c9;color:#fff}
+.postcard{position:relative;margin:6px auto 12px;width:min(300px,90%);aspect-ratio:1.45;border-radius:14px;border:8px solid #fff;box-shadow:0 10px 24px #2b0c2a44;background-size:600% 300%;transform:rotate(-3deg);animation:postcardIn .7s cubic-bezier(.2,1.4,.4,1) both}
+.postcard span{position:absolute;left:10px;bottom:10px;background:#fffffff0;color:#c2185b;font:800 15px/1.1 Georgia,serif;padding:6px 10px;border-radius:8px;box-shadow:0 2px 6px #0003}
+@keyframes postcardIn{from{transform:rotate(-14deg) scale(.4);opacity:0}to{transform:rotate(-3deg) scale(1);opacity:1}}
+.perk-card{background:linear-gradient(135deg,#e1fbff,#fff4cf);border:2px solid #34c6d3;border-radius:14px;padding:10px 12px;margin:8px 0;text-align:center}
+.perk-card b{font-size:16px;color:#0f7d93}.perk-card p{margin:4px 0;font-size:13px}
+.souvenir-title{margin:12px 0 6px;font-size:15px}
+.souvenirs{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-bottom:12px}
+.souvenir{border:1px dashed #d8b9c9;border-radius:12px;padding:8px;background:#fff9f4;opacity:.6;display:grid;gap:2px;text-align:center}
+.souvenir span{font-size:24px;filter:grayscale(1)}.souvenir b{font-size:12px}.souvenir small{font-size:11px;color:#7a5a6a}
+.souvenir.owned{opacity:1;border:2px solid #34c6d3;background:linear-gradient(#e9fdff,#fffbe9)}
+.souvenir.owned span{filter:none}
+@media (prefers-reduced-motion: reduce){.postcard{animation:none}}
