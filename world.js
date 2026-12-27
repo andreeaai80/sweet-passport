@@ -83,5 +83,27 @@ const WORLD=[
 ['Cacao house',1,'Cacao|Mexican chocolate|Chocolate truffle|Chocolate custard|Chocolate tart|Chocolate fiesta cake'],
 ['Dulcería',3,'Milk|Cajeta cream|Flan|Ice cream cone|Tres leches slice|Tres leches celebration cake']]]
 ];
-root.SweetWorld=WORLD;if(typeof module!=='undefined')module.exports=WORLD;
+const FACTS={
+paris:'Paris\'s Ladurée popularised the modern macaron in the early 1900s by sandwiching two shells around a creamy filling.',
+rome:'Roman maritozzi, cream-filled sweet buns, were traditionally given by young men to their sweethearts.',
+barcelona:'Crema catalana is traditionally eaten on 19 March, Saint Joseph\'s Day, so it is also called crema de Sant Josep.',
+lisbon:'Pastéis de nata were first made by monks at the Jerónimos Monastery in Belém, Lisbon.',
+vienna:'The Sachertorte was created in 1832 by Franz Sacher, then a 16-year-old kitchen apprentice.',
+amsterdam:'Stroopwafels come from Gouda. Many Dutch people rest one on a hot cup of coffee to soften the syrup.',
+london:'The Victoria sponge is named after Queen Victoria, who is said to have enjoyed a slice with her afternoon tea.',
+brussels:'Belgium has two famous waffles: the light, rectangular Brussels waffle and the dense, caramelised Liège waffle.',
+athens:'Melomakarona are honey-soaked Greek Christmas cookies scented with orange and cinnamon.',
+istanbul:'Turkish dondurma is so stretchy, thanks to salep and mastic, that vendors play tricks with the cone.',
+marrakech:'Kaab el ghazal means "gazelle horns": crescent pastries filled with almond paste and orange-blossom water.',
+cairo:'Om Ali, Egypt\'s rich pastry pudding with milk and nuts, literally means "Ali\'s mother".',
+dubai:'Luqaimat, crunchy dumplings drizzled with date syrup, are a favourite during Ramadan across the Emirates.',
+mumbai:'Kaju katli, diamond-shaped cashew fudge, is often decorated with edible silver leaf called vark.',
+bangkok:'Mango sticky rice is made with glutinous rice soaked in sweet coconut milk, and is most popular in mango season.',
+seoul:'Songpyeon, half-moon rice cakes, are made for Chuseok, the Korean harvest festival.',
+tokyo:'Taiyaki is a fish-shaped cake, usually filled with sweet red bean paste.',
+singapore:'Kaya, the jam on kaya toast, is made from coconut milk, eggs and sugar, often flavoured with pandan leaves.',
+'new-york':'New York-style cheesecake is famous for being dense and rich, thanks to plenty of cream cheese.',
+'mexico-city':'Conchas are named for their shell-patterned sugar topping: concha means "seashell" in Spanish.'
+};
+root.SweetWorld=WORLD;root.SweetFacts=FACTS;WORLD.facts=FACTS;if(typeof module!=='undefined')module.exports=WORLD;
 })(typeof globalThis!=='undefined'?globalThis:window);
