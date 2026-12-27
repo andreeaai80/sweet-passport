@@ -533,3 +533,11 @@ body.v9 .map-btn{padding:6px 10px;font-size:13px}
 }
 body.v9 .pill{min-width:0}body.v9 .pill b{min-width:0;overflow:hidden;white-space:nowrap}
 body.v9 .pill .plus{width:19px;height:19px;font-size:15px}body.v9 .pill{gap:2px}
+
+/* v12: city picture + city stamp behind the pastry table */
+body.v9 #board{position:relative;overflow:hidden;background:#b54c88}
+#board .board-bg{position:absolute;inset:0;z-index:0;pointer-events:none}
+#board .bb-city{position:absolute;inset:0;background-image:url(assets/world-cities.webp);background-size:500% 400%;background-repeat:no-repeat;filter:saturate(1.6) contrast(1.1) brightness(1.05)}
+#board .bb-stamp{position:absolute;left:50%;top:50%;width:58%;transform:translate(-50%,-50%) rotate(-7deg);opacity:.92;filter:drop-shadow(0 6px 10px #0006) saturate(1.3)}
+#board canvas{position:relative;z-index:1}
+#board .bb-stamp{width:68%;opacity:1}
