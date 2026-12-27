@@ -585,3 +585,27 @@ body.v9 .workbench{position:relative;overflow:hidden;background:#fff6;border:2px
 .workbench.stamp-side .info-stamp{display:none}
 body.v9 .item-info{position:relative;z-index:1}
 #board .board-bg{display:none}
+/* v15: smooth backgrounds, slightly bigger table, rail buttons same size as order cards on phones */
+.city-bg{inset:-30px;filter:saturate(1.45) brightness(1.05) blur(6px);transform:none}
+body.v9::before{background:linear-gradient(180deg,#ffffffb0 0,#ffffff40 120px,#fff0 260px),radial-gradient(90% 60% at 0% 100%,#7c3aed2e,#0000 60%),radial-gradient(90% 60% at 100% 100%,#ff8a002e,#0000 60%)}
+.bench-bg .bb-city{inset:-6px;filter:saturate(1.4) brightness(1.04) blur(1.6px)}
+body.v9 .app{padding:4px 3px 0}
+body.v9 .workbench{padding:2px!important;border-width:1px}
+body.v9 #board{border-width:2px}
+@media (min-width:701px){
+ body.v9 .workbench{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto;gap:3px 6px}
+ body.v9 .board-zone{grid-column:1/-1}
+ body.v9 .item-info{grid-column:1;align-self:center}
+ body.v9 .toolrow{grid-column:2;align-self:center;padding-top:3px}
+}
+@media (max-width:700px){
+ body.v9 .hud-rail{padding:9px 6px 6px!important;gap:5px}
+ body.v9 .hud{width:62px!important;height:56px!important;border-radius:12px!important;border-width:2px;scroll-snap-align:start}
+ body.v9 .hud-ico{font-size:28px!important}body.v9 .hud-ico img{width:36px!important;height:36px!important}
+ body.v9 .hud-small{width:62px!important;height:56px!important;font-size:24px}
+ body.v9 .hud .dot{width:14px;height:14px}
+ body.v9 .hud-tag{font-size:9px!important;bottom:-4px!important}
+ body.v9 .ocard{min-width:62px}
+}
+body.v9 .item-info>div{min-width:0}body.v9 .item-info b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:700px){body.v9 .hud,body.v9 .hud-small{width:72px!important;height:66px!important;border-radius:14px!important}body.v9 .hud-ico{font-size:32px!important}body.v9 .hud-ico img{width:42px!important;height:42px!important}body.v9 .ocard{min-width:72px}}
