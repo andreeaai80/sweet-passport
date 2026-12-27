@@ -92,9 +92,9 @@ function upgrade(s){
  if(!Number.isInteger(s.streak)||s.streak<0)s.streak=s.daily?1:0;
  if(!Array.isArray(s.orderTimes)||s.orderTimes.length!==3||!s.orderTimes.every(Number.isFinite))s.orderTimes=[Date.now(),Date.now(),Date.now()];
  if(!Number.isInteger(s.lvlClaimed))s.lvlClaimed=level(s);
- albumSeason(s);if(!Number.isFinite(s.points)||s.points<0)s.points=0;weeklyState(s);
+ albumSeason(s);if(!Number.isFinite(s.points)||s.points<0)s.points=0;weeklyState(s);eventState(s);if(!Number.isFinite(s.turboUntil))s.turboUntil=0;if(!Number.isFinite(s.freeGift))s.freeGift=0;
  for(const k of ['stars','starChests'])if(!Number.isInteger(s.album[k]))s.album[k]=0;if(!Array.isArray(s.album.sets))s.album.sets=[];
- if(!s.boosters||typeof s.boosters!=='object')s.boosters={star:1,twin:1};for(const k of ['star','twin'])if(!Number.isInteger(s.boosters[k])||s.boosters[k]<0)s.boosters[k]=0;
+ if(!s.boosters||typeof s.boosters!=='object')s.boosters={star:1,twin:1};for(const k of Object.keys(BOOSTERS))if(!Number.isInteger(s.boosters[k])||s.boosters[k]<0)s.boosters[k]=0;
  if(!Number.isInteger(s.jar)||s.jar<0)s.jar=0;
  if(!Array.isArray(s.souvenirs))s.souvenirs=[];s.souvenirs=s.souvenirs.filter(k=>PERKS[k]);
  missionState(s);return s;
@@ -107,7 +107,7 @@ function decorate(s){let n=s.decor||0,cost=[250,650,1200][n];if(!cost||s.coins<c
 function regenMs(s){return hasPerk(s,'swiss-alps')?REGEN*.8:REGEN}
 function regen(s,now=Date.now()){if(s.energy>=MAX){s.lastEnergy=now;return false}const R=regenMs(s);let add=Math.max(0,Math.floor((now-s.lastEnergy)/R));if(!add)return false;s.energy=Math.min(MAX,s.energy+add);s.lastEnergy=s.energy===MAX?now:s.lastEnergy+add*R;return true}
 function discover(s,id){if(!s.discovered.includes(id))s.discovered.push(id)}
-function generate(s,i,now=Date.now(),rand=Math.random){regen(s,now);let it=ITEMS[s.board[i]];if(!it?.generator)return {ok:false,msg:'Choose a generator.'};const free=CITIES[s.city].vacation&&!complete(s,s.city);if(!s.energy&&!free)return {ok:false,msg:'Out of energy! Refill or wait.'};let empty=s.board.map((v,j)=>v===null?j:-1).filter(j=>j>=0).sort((a,b)=>Math.abs(a%COLS-i%COLS)+Math.abs(Math.floor(a/COLS)-Math.floor(i/COLS))-(Math.abs(b%COLS-i%COLS)+Math.abs(Math.floor(b/COLS)-Math.floor(i/COLS))));if(!empty.length)return {ok:false,msg:'Table full. Merge or sell a treat.'};let lucky=rand()<LUCKY+(hasPerk(s,'santorini')?.04:0),lei=!free&&hasPerk(s,'hawaii')&&rand()<.1;if(!free&&!lei){if(s.energy===MAX)s.lastEnergy=now;s.energy--}let id=it.generator+(lucky?1:0);s.board[empty[0]]=id;discover(s,id);const tail=lei?' · 🌸 Free bake!':'';return lucky?{ok:true,index:empty[0],id,lucky:true,free,kind:'merge',msg:'Lucky bake! A '+ITEMS[id].name+' straight from the oven!'+tail}:{ok:true,index:empty[0],id,free,kind:'generate',msg:'Fresh '+ITEMS[id].name+'!'+tail}}
+function generate(s,i,now=Date.now(),rand=Math.random){regen(s,now);let it=ITEMS[s.board[i]];if(!it?.generator)return {ok:false,msg:'Choose a generator.'};const free=(CITIES[s.city].vacation&&!complete(s,s.city))||(s.turboUntil||0)>now;if(!s.energy&&!free)return {ok:false,msg:'Out of energy! Refill or wait.'};let empty=s.board.map((v,j)=>v===null?j:-1).filter(j=>j>=0).sort((a,b)=>Math.abs(a%COLS-i%COLS)+Math.abs(Math.floor(a/COLS)-Math.floor(i/COLS))-(Math.abs(b%COLS-i%COLS)+Math.abs(Math.floor(b/COLS)-Math.floor(i/COLS))));if(!empty.length)return {ok:false,msg:'Table full. Merge or sell a treat.'};let lucky=rand()<LUCKY+(hasPerk(s,'santorini')?.04:0),lei=!free&&hasPerk(s,'hawaii')&&rand()<.1;if(!free&&!lei){if(s.energy===MAX)s.lastEnergy=now;s.energy--}let id=it.generator+(lucky?1:0);s.board[empty[0]]=id;discover(s,id);const tail=lei?' · 🌸 Free bake!':'';return lucky?{ok:true,index:empty[0],id,lucky:true,free,kind:'merge',msg:'Lucky bake! A '+ITEMS[id].name+' straight from the oven!'+tail}:{ok:true,index:empty[0],id,free,kind:'generate',msg:'Fresh '+ITEMS[id].name+'!'+tail}}
 function move(s,from,to){if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<0||from>=SIZE||to>=SIZE||from===to||s.board[from]===null)return {ok:false};let a=s.board[from],b=s.board[to];if(a===CRATE||b===CRATE)return {ok:false,msg:'Crates stay put. Merge a treat next to one to open it!'};if(a===b&&!ITEMS[a].generator&&ITEMS[a].level<6){const before=complete(s,s.city);s.board[from]=null;s.board[to]=a+1;discover(s,a+1);s.merges++;missionState(s).merges++;ensureGenerator(s);const jar=s.jar!==undefined&&jarAdd(s),opened=openCrates(s,to),tokens=1+(ITEMS[a+1].level>=4?1:0)+(ITEMS[a+1].level===6?2:0)+opened.length*2,weekly=s.boosters?weeklyAdd(s,tokens):[],stamp=!before&&complete(s,s.city),postcard=stamp&&CITIES[s.city].vacation?claimPostcard(s,s.city):null;return {ok:true,merged:true,id:a+1,index:to,from,jar,opened,stamp,postcard,tokens,weekly,kind:'merge',msg:'Sweet! '+ITEMS[a+1].name+'!'+(opened.length?' · 📦 Crate opened!':'')+(jar?' · Sweet Jar full: +20 energy!':'')}}if(b===null||a!==b){s.board[to]=a;s.board[from]=b;return {ok:true,kind:'move'}}return {ok:false,msg:'This treat is at its maximum level.'}}
 function openCrates(s,at,rand=Math.random){const c=CITIES[s.city],out=[],col=at%COLS;for(const n of [at-COLS,at+COLS,col>0?at-1:-1,col<COLS-1?at+1:-1]){if(n<0||n>=SIZE||s.board[n]!==CRATE)continue;const id=c.bases[Math.floor(rand()*3)%3]+(hasPerk(s,'transylvania')?1:0);s.board[n]=id;discover(s,id);out.push(n)}return out}
 function crates(s){return s.board.filter(x=>x===CRATE).length}
@@ -184,7 +184,7 @@ function addEnergy(s,n){const before=s.energy;s.energy=Math.min(MAX*3,s.energy+n
 function levelNeed(l){return 3+Math.floor(l/2)}
 function levelInfo(s){let t=total(s),l=1;while(t>=levelNeed(l)){t-=levelNeed(l);l++}return {level:l,have:t,need:levelNeed(l)}}
 function level(s){return levelInfo(s).level}
-function levelReward(l){return {coins:60+l*10,gems:3+Math.floor(l/10),energy:40,pack:'gourmet',booster:l%10===0?'twin':l%5===0?'star':null}}
+function levelReward(l){return {coins:60+l*10,gems:3+Math.floor(l/10),energy:40,pack:'gourmet',booster:l%10===0?(l>=20?'rainbow':'twin'):l%5===0?(l>=10?'spoon':'star'):(l>=21&&l%7===0)?'turbo':null}}
 const SET_NAMES=['Café Classics','Sweet South','Spice Routes','Eastern Lights','Big-City Treats','New World Bakes','Island Rhythms','Harbour Sweets','Old Town Treasures','Grand Finale'];
 const CARDS=[],SETS=[];
 CITY_ROUTE.forEach((city,ci)=>{const c=CITIES[city],p=Math.floor(ci/4),k=ci%4;if(!SETS[p])SETS[p]={name:SET_NAMES[p]||'Page '+(p+1),cards:[],coins:200+p*60,gems:15+p*3,energy:60};
@@ -211,19 +211,72 @@ function openPack(s,type='snack',rand=Math.random){
 const PACK_PRICES={snack:60,gourmet:150},TOKEN_BUY={cost:80,tokens:25};
 function orderPoints(o){return 10+o.needs.reduce((n,[id,q])=>n+q*(ITEMS[id].level||1)*2,0)+(o.vip?25:0)}
 function buyPack(s,type){const cost=PACK_PRICES[type];if(!cost)return {ok:false};if((s.points||0)<cost)return {ok:false,msg:'You need '+cost+' points. Every delivered order earns points.'};s.points-=cost;return {ok:true,kind:'reward',pack:openPack(s,type),msg:'Stamp pack opened! −'+cost+' points'}}
-const WEEKLY=[{need:30,energy:30,gems:5},{need:70,energy:40,gems:8},{need:120,pack:'snack',gems:5},{need:180,energy:60,gems:12},{need:250,gems:20,star:1},{need:340,energy:80,gems:25},{need:440,pack:'gourmet',gems:20},{need:560,energy:100,gems:30},{need:700,energy:120,gems:40,twin:1},{need:850,energy:250,gems:100,star:2,twin:2,chest:true}];
+const WEEKLY=[{need:30,energy:30,gems:5},{need:70,energy:40,gems:8},{need:120,pack:'snack',gems:5},{need:180,energy:60,gems:12},{need:250,gems:20,star:1},{need:340,energy:80,gems:25},{need:440,pack:'gourmet',gems:20},{need:560,energy:100,gems:30},{need:700,energy:120,gems:40,twin:1},{need:850,energy:250,gems:100,star:2,twin:2,spoon:1,chest:true}];
 function weekStart(now=Date.now()){const d=new Date(now);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()}
 function weekKey(now=Date.now()){const d=new Date(weekStart(now));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function weekLeft(now=Date.now()){const d=new Date(weekStart(now));d.setDate(d.getDate()+7);return Math.max(0,d.getTime()-now)}
 function weeklyState(s,now=Date.now()){const w=weekKey(now);if(!s.weekly||s.weekly.week!==w||!Number.isInteger(s.weekly.tokens))s.weekly={week:w,tokens:0,claimed:0};return s.weekly}
-function weeklyAdd(s,n,now=Date.now()){const w=weeklyState(s,now),got=[];w.tokens+=n;while(w.claimed<WEEKLY.length&&w.tokens>=WEEKLY[w.claimed].need){const r=WEEKLY[w.claimed];if(r.energy)addEnergy(s,r.energy);if(r.gems)s.gems+=r.gems;if(r.star)s.boosters.star+=r.star;if(r.twin)s.boosters.twin+=r.twin;got.push({i:w.claimed,r,pack:r.pack&&s.album?openPack(s,r.pack):null});w.claimed++}return got}
+function weeklyAdd(s,n,now=Date.now()){const w=weeklyState(s,now),got=[];w.tokens+=n;while(w.claimed<WEEKLY.length&&w.tokens>=WEEKLY[w.claimed].need){const r=WEEKLY[w.claimed];if(r.energy)addEnergy(s,r.energy);if(r.gems)s.gems+=r.gems;grantBoosters(s,r);got.push({i:w.claimed,r,pack:r.pack&&s.album?openPack(s,r.pack):null});w.claimed++}return got}
 function buyTokens(s){if((s.points||0)<TOKEN_BUY.cost)return {ok:false,msg:'You need '+TOKEN_BUY.cost+' points.'};s.points-=TOKEN_BUY.cost;const weekly=weeklyAdd(s,TOKEN_BUY.tokens);return {ok:true,kind:'reward',weekly,msg:'+'+TOKEN_BUY.tokens+' festival sweets for the weekly challenge!'}}
 function readyCells(s){const out=[];(s.orders||[]).forEach((_,slot)=>{if(!canDeliver(s,slot))return;const used=new Set();for(const [id,n] of catalog(s)[s.orders[slot]].needs){let k=0;s.board.forEach((x,i)=>{if(x===id&&k<n&&!used.has(i)){used.add(i);k++}})}used.forEach(i=>{if(!out.includes(i))out.push(i)})});return out}
-function levelUps(s){const out=[];while(level(s)>s.lvlClaimed){s.lvlClaimed++;const r=levelReward(s.lvlClaimed);s.coins+=r.coins;s.gems+=r.gems;addEnergy(s,r.energy);if(r.booster)s.boosters[r.booster]++;out.push({level:s.lvlClaimed,reward:r,pack:openPack(s,r.pack)})}return out}
+function levelUps(s){const out=[];while(level(s)>s.lvlClaimed){s.lvlClaimed++;const r=levelReward(s.lvlClaimed);s.coins+=r.coins;s.gems+=r.gems;addEnergy(s,r.energy);if(r.booster)s.boosters[r.booster]=(s.boosters[r.booster]||0)+1;out.push({level:s.lvlClaimed,reward:r,pack:openPack(s,r.pack)})}return out}
 function jarNeed(s){return hasPerk(s,'maldives')?20:JAR}
 function jarAdd(s){s.jar=(s.jar||0)+1;if(s.jar>=jarNeed(s)){s.jar=0;addEnergy(s,20);return true}return false}
 function useStar(s,i){const id=s.board[i],it=ITEMS[id];if(!s.boosters.star)return {ok:false,msg:'No Sugar Stars left. Earn them from levels and album sets.'};if(!it||it.generator||it.crate||it.level>=6)return {ok:false,msg:'Select a treat below level 6.'};s.boosters.star--;s.board[i]=id+1;discover(s,id+1);return {ok:true,kind:'merge',index:i,msg:'Sugar Star! '+ITEMS[id+1].name}}
 function useTwin(s,i){const id=s.board[i],it=ITEMS[id];if(!s.boosters.twin)return {ok:false,msg:'No Twin Whisks left. Earn them from levels and star chests.'};if(!it||it.generator||it.crate)return {ok:false,msg:'Select a treat to copy.'};const e=s.board.indexOf(null);if(e<0)return {ok:false,msg:'Make room on your table first.'};s.boosters.twin--;s.board[e]=id;return {ok:true,kind:'generate',index:e,from:i,msg:'Twin Whisk! Another '+it.name}}
-root.SweetModel={GRAND_CHEST,SEASON_DAYS,SEASON_MS,albumSeason,seasonLeft,PACK_PRICES,TOKEN_BUY,orderPoints,buyPack,WEEKLY,weekKey,weekLeft,weeklyState,weeklyAdd,buyTokens,readyCells,CITY_ROUTE,CRATE,PERKS,POSTCARD,hasPerk,regenMs,jarNeed,prevCity,openCrates,crates,orderCoins,claimPostcard,levelInfo,levelNeed,JAR,addEnergy,level,levelReward,CARDS,CARD,SETS,ALBUM_PRIZE,STAR_CHEST,openPack,levelUps,jarAdd,useStar,useTwin,FACTS,RUSH,LUCKY,isRush,rushLeft,dailyReward,streakStep,COLS,ROWS,SIZE,PREMIUM_PRODUCTS,enablePremiumDemo,expressEnergy,magicWhisk,signatureOrders,canSignature,deliverSignature,restorePantry,ITEMS,ORDERS,ROME,CITIES,ROUTE,recipesFound,complete,nextCity,upgrade,missionState,MISSIONS,claimMission,decorate,KEY,OLD_KEY,MAX,REGEN,fresh,valid,migrate,regen,generate,move,amount,catalog,canDeliver,deliver,sell,refill,count,total,available,travel,chests,chest,day,daily};
+
+// ---- v7: power boosters, shop, seasonal events ----
+const BOOSTERS={star:{icon:'★',name:'Sugar Star',desc:'Upgrade the selected treat +1 level',unlock:1,gems:20},twin:{icon:'♊\uFE0F',name:'Twin Whisk',desc:'Copy the selected treat',unlock:1,gems:25},spoon:{icon:'🥄',name:'Golden Spoon',desc:'Upgrade the selected treat +2 levels',unlock:8,gems:45},rainbow:{icon:'🌈',name:'Rainbow Sprinkles',desc:'Upgrade EVERY copy of the selected treat on the table +1 level',unlock:15,gems:80},turbo:{icon:'🔥',name:'Turbo Oven',desc:'All generator taps are free for 10 minutes',unlock:22,gems:120}};
+const TURBO_MS=10*60*1000;
+function grantBoosters(s,r){for(const k of Object.keys(BOOSTERS))if(r[k])s.boosters[k]=(s.boosters[k]||0)+r[k]}
+function boosterLocked(s,k){return level(s)<BOOSTERS[k].unlock}
+function useBooster(s,k,i,now=Date.now()){const b=BOOSTERS[k];if(!b)return {ok:false};if(k==='star')return useStar(s,i);if(k==='twin')return useTwin(s,i);if(boosterLocked(s,k))return {ok:false,msg:b.name+' unlocks at level '+b.unlock+'.'};if(!s.boosters[k])return {ok:false,msg:'No '+b.name+' left. Win more in events, the weekly challenge, level-ups or the shop.'};
+ if(k==='turbo'){s.boosters.turbo--;s.turboUntil=Math.max(now,s.turboUntil||0)+TURBO_MS;return {ok:true,kind:'reward',msg:'🔥 Turbo Oven! Free generator taps for 10 minutes.'}}
+ const id=s.board[i],it=ITEMS[id];if(!it||it.generator||it.crate||it.level>=6)return {ok:false,msg:'Select a treat below level 6.'};
+ if(k==='spoon'){s.boosters.spoon--;const to=Math.min(id+2,id+(6-it.level));for(let x=id+1;x<=to;x++)discover(s,x);s.board[i]=to;return {ok:true,kind:'merge',index:i,msg:'🥄 Golden Spoon! '+ITEMS[to].name}}
+ if(k==='rainbow'){s.boosters.rainbow--;const cells=[];s.board.forEach((x,j)=>{if(x===id){s.board[j]=id+1;cells.push(j)}});discover(s,id+1);return {ok:true,kind:'merge',index:i,cells,msg:'🌈 Rainbow Sprinkles! '+cells.length+' × '+ITEMS[id+1].name}}
+ return {ok:false}}
+function turboLeft(s,now=Date.now()){return Math.max(0,(s.turboUntil||0)-now)}
+// Shop: everything is bought with in-game currencies (no real money).
+const SHOP={energy:[{id:'e25',energy:25,coins:120},{id:'e50',energy:50,gems:5},{id:'e100',energy:100,gems:9},{id:'e250',energy:250,gems:20}],
+ coins:[{id:'c500',coins:500,gems:20},{id:'c1500',coins:1500,gems:50},{id:'c4000',coins:4000,gems:120}],
+ gems:[{id:'g10',gems:10,coins:600},{id:'g30',gems:30,coins:1600},{id:'g80',gems:80,coins:4000}],
+ envelopes:[{id:'p1',pack:'snack',gems:15},{id:'p2',pack:'gourmet',gems:40},{id:'p3',pack:'snack',points:60},{id:'p4',pack:'gourmet',points:150},{id:'p5',pack:'snack',coins:900}],
+ boosters:Object.keys(BOOSTERS).map(k=>({id:'b'+k,booster:k,gems:BOOSTERS[k].gems}))};
+const FREE_GIFT_MS=4*3600*1000,FREE_GIFT={gems:3,coins:60,energy:15};
+function shopCost(sec,o){if(sec==='gems')return ['coins',o.coins];if(sec==='coins')return ['gems',o.gems];if(o.points)return ['points',o.points];if(o.coins&&sec!=='coins')return ['coins',o.coins];return ['gems',o.gems]}
+function buy(s,sec,id,now=Date.now()){const o=(SHOP[sec]||[]).find(x=>x.id===id);if(!o)return {ok:false};const [cur,cost]=shopCost(sec,o);if((s[cur]||0)<cost)return {ok:false,msg:'Not enough '+cur+'.'};
+ if(o.booster&&boosterLocked(s,o.booster))return {ok:false,msg:BOOSTERS[o.booster].name+' unlocks at level '+BOOSTERS[o.booster].unlock+'.'};
+ s[cur]-=cost;const out={ok:true,kind:'reward'};
+ if(sec==='energy'){addEnergy(s,o.energy);out.msg='+'+o.energy+' energy!'}
+ else if(sec==='coins'){s.coins+=o.coins;out.msg='+'+o.coins+' coins!'}
+ else if(sec==='gems'){s.gems+=o.gems;out.msg='+'+o.gems+' gems!'}
+ else if(o.pack){out.pack=openPack(s,o.pack);out.msg='Stamp envelope opened!'}
+ else if(o.booster){s.boosters[o.booster]=(s.boosters[o.booster]||0)+1;out.msg='+1 '+BOOSTERS[o.booster].name+'!'}
+ return out}
+function freeGiftLeft(s,now=Date.now()){return Math.max(0,(s.freeGift||0)+FREE_GIFT_MS-now)}
+function claimFreeGift(s,now=Date.now()){if(freeGiftLeft(s,now))return {ok:false,msg:'Your next free gift is not ready yet.'};s.freeGift=now;s.gems+=FREE_GIFT.gems;s.coins+=FREE_GIFT.coins;addEnergy(s,FREE_GIFT.energy);return {ok:true,kind:'reward',msg:'Free gift! +'+FREE_GIFT.gems+' gems · +'+FREE_GIFT.coins+' coins · +'+FREE_GIFT.energy+' energy'}}
+// Seasonal events (local dates). Easter covers both Western and Orthodox Easter.
+function westernEaster(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=(h+l-7*m+114)%31+1;return new Date(y,mo-1,da)}
+function orthodoxEaster(y){const a=y%4,b=y%7,c=y%19,d=(19*c+15)%30,e=(2*a+4*b-d+34)%7,mo=Math.floor((d+e+114)/31),da=(d+e+114)%31+1;return new Date(y,mo-1,da+13)}
+const DAY=864e5;
+const EVENTS=[
+ {id:'christmas',name:'Christmas Celebration',icon:'🎄',token:'🍪',tokens:'gingerbread cookies',deco:'❄',greet:'Merry Christmas!',win:y=>[new Date(y,11,1),new Date(y+1,0,8)]},
+ {id:'valentine',name:"Valentine's Sweethearts",icon:'💝',token:'💖',tokens:'sweet hearts',deco:'💗',greet:'Happy Valentine’s Day!',win:y=>[new Date(y,1,7),new Date(y,1,16)]},
+ {id:'martisor',name:'Mărțișor Spring Festival',icon:'🌸',token:'🎀',tokens:'Mărțișor ribbons',deco:'🌸',greet:'Happy spring!',win:y=>[new Date(y,2,1),new Date(y,2,10)]},
+ {id:'easter',name:'Easter Egg Hunt',icon:'🐣',token:'🥚',tokens:'painted eggs',deco:'🥚',greet:'Happy Easter!',win:y=>{const w=westernEaster(y),o=orthodoxEaster(y);return [new Date(Math.min(w,o)-7*DAY),new Date(Math.max(w,o)+3*DAY)]}},
+ {id:'summer',name:'Summer Ice-Cream Party',icon:'🏖',token:'🍦',tokens:'ice creams',deco:'☀',greet:'Happy summer!',win:y=>[new Date(y,6,15),new Date(y,7,16)]},
+ {id:'halloween',name:'Halloween Treats',icon:'🎃',token:'🍭',tokens:'spooky lollipops',deco:'🦇',greet:'Happy Halloween!',win:y=>[new Date(y,9,20),new Date(y,10,3)]}];
+const EVENT_TRACK=[{need:20,energy:40,gems:5},{need:50,coins:300,gems:8},{need:90,pack:'snack',star:1},{need:140,energy:80,gems:15},{need:200,spoon:1,gems:20},{need:270,pack:'gourmet',energy:100,twin:1},{need:350,rainbow:1,gems:40},{need:450,energy:300,gems:150,turbo:1,spoon:2,chest:true}];
+let eventOverride=null;
+function setEventOverride(id){eventOverride=EVENTS.find(e=>e.id===id)?id:null}
+function currentEvent(now=Date.now()){const d=new Date(now),y=d.getFullYear();if(eventOverride){const e=EVENTS.find(x=>x.id===eventOverride);return {...e,key:e.id+'-preview',ends:now+7*DAY}}for(const e of EVENTS)for(const yy of [y-1,y]){const [a,b]=e.win(yy);if(now>=+a&&now<+b)return {...e,key:e.id+'-'+yy,ends:+b}}return null}
+function nextEvent(now=Date.now()){const y=new Date(now).getFullYear();let best=null;for(const e of EVENTS)for(const yy of [y,y+1]){const [a]=e.win(yy);if(+a>now&&(!best||+a<best.starts))best={...e,starts:+a}}return best}
+function eventState(s,now=Date.now()){const e=currentEvent(now);if(!e)return null;if(!s.event||s.event.key!==e.key||!Number.isInteger(s.event.tokens))s.event={key:e.key,tokens:0,claimed:0};return s.event}
+function eventAdd(s,n,now=Date.now()){const ev=eventState(s,now);if(!ev||!s.boosters)return [];const got=[];ev.tokens+=n;while(ev.claimed<EVENT_TRACK.length&&ev.tokens>=EVENT_TRACK[ev.claimed].need){const r=EVENT_TRACK[ev.claimed];if(r.energy)addEnergy(s,r.energy);if(r.gems)s.gems+=r.gems;if(r.coins)s.coins+=r.coins;grantBoosters(s,r);got.push({i:ev.claimed,r,pack:r.pack&&s.album?openPack(s,r.pack):null});ev.claimed++}return got}
+const moveV6=move,deliverV6=deliver;
+move=function(s,from,to){const r=moveV6(s,from,to);if(r.ok&&r.merged)r.event=eventAdd(s,r.tokens||1);return r};
+deliver=function(s,slot,now=Date.now(),rand=Math.random){const vip=s.orders&&catalog(s)[s.orders[slot]]?.vip;const r=deliverV6(s,slot,now,rand);if(r.ok)r.event=eventAdd(s,6+(vip?6:0),now);return r};
+root.SweetModel={BOOSTERS,TURBO_MS,grantBoosters,boosterLocked,useBooster,turboLeft,SHOP,shopCost,buy,FREE_GIFT,FREE_GIFT_MS,freeGiftLeft,claimFreeGift,westernEaster,orthodoxEaster,EVENTS,EVENT_TRACK,setEventOverride,currentEvent,nextEvent,eventState,eventAdd,GRAND_CHEST,SEASON_DAYS,SEASON_MS,albumSeason,seasonLeft,PACK_PRICES,TOKEN_BUY,orderPoints,buyPack,WEEKLY,weekKey,weekLeft,weeklyState,weeklyAdd,buyTokens,readyCells,CITY_ROUTE,CRATE,PERKS,POSTCARD,hasPerk,regenMs,jarNeed,prevCity,openCrates,crates,orderCoins,claimPostcard,levelInfo,levelNeed,JAR,addEnergy,level,levelReward,CARDS,CARD,SETS,ALBUM_PRIZE,STAR_CHEST,openPack,levelUps,jarAdd,useStar,useTwin,FACTS,RUSH,LUCKY,isRush,rushLeft,dailyReward,streakStep,COLS,ROWS,SIZE,PREMIUM_PRODUCTS,enablePremiumDemo,expressEnergy,magicWhisk,signatureOrders,canSignature,deliverSignature,restorePantry,ITEMS,ORDERS,ROME,CITIES,ROUTE,recipesFound,complete,nextCity,upgrade,missionState,MISSIONS,claimMission,decorate,KEY,OLD_KEY,MAX,REGEN,fresh,valid,migrate,regen,generate,move,amount,catalog,canDeliver,deliver,sell,refill,count,total,available,travel,chests,chest,day,daily};
 if(typeof module!=='undefined')module.exports=root.SweetModel;
 })(typeof globalThis!=='undefined'?globalThis:window);
