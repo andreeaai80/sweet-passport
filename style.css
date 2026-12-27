@@ -505,17 +505,6 @@ html{background:#2b1840}body.v9,body.v9.ev-christmas{background:transparent}
 body.v9 .bst{width:48px;height:42px;border-radius:14px}body.v9 .bst span{font-size:22px}
 body.v9 .bst b{bottom:-6px;right:-3px;height:18px;line-height:15px;min-width:20px;font-size:10px}
 body.v9 .toolrow{padding:2px 2px 7px}
-/* wide screens: big table on the right, sliders on the left */
-@media (min-width:900px) and (min-aspect-ratio:5/4){
- body.v9 .app{max-width:1180px;display:grid;grid-template-columns:400px minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto;grid-template-areas:"top board" "chip board" "rail board" "orders board" "nav nav";column-gap:14px;row-gap:8px}
- body.v9 .topbar{grid-area:top}body.v9 .chapter{grid-area:chip}body.v9 .hud-rail{grid-area:rail;flex-wrap:wrap;justify-content:center;overflow:visible;mask-image:none;padding:10px 8px 12px}
- body.v9 .order-top{grid-area:orders;min-height:0;overflow-y:auto;scrollbar-width:thin}
- body.v9 .order-top #orders{display:grid;grid-template-columns:repeat(2,1fr);overflow:visible;gap:18px 8px;padding:16px 4px 8px}
- body.v9 .ocard{min-width:0}
- body.v9 .layout{grid-area:board;min-height:0}
- body.v9 .bottom{grid-area:nav;width:min(100%,760px);margin:0 auto}
- body.v9 .pill b{font-size:20px}
-}
 /* tighter chrome so the table gets the space */
 body.v9 .chapter{padding:4px 5px 4px 6px;gap:6px}
 body.v9 .chapter-info{grid-template-columns:auto 1fr auto;grid-template-areas:"s t p";gap:6px}
@@ -525,14 +514,14 @@ body.v9 .level-track{position:absolute;left:12px;right:12px;bottom:2px}
 body.v9 .level-track .progress{height:4px}
 body.v9 .chapter{position:relative;padding-bottom:8px}
 body.v9 .map-btn{padding:6px 10px;font-size:13px}
-@media (max-width:899px),(max-aspect-ratio:5/4){
+@media all{
  body.v9 .item-info p{display:none}
  body.v9 .item-info{padding:3px 8px}body.v9 .item-info .item-thumb{width:28px;height:28px}
  body.v9 .hud-rail{padding:6px 8px 9px}
  body.v9 .workbench{padding:4px}
  body.v9 .order-top #orders{padding-top:14px;padding-bottom:4px}
 }
-@media (max-height:820px) and ((max-width:899px) or (max-aspect-ratio:5/4)){
+@media (max-height:820px){
  body.v9 .hud{width:40px;height:40px;border-radius:13px}body.v9 .hud-ico{font-size:20px}body.v9 .hud-ico img{width:27px;height:27px}body.v9 .hud-small{width:34px;height:34px}
  body.v9 .hud-tag{font-size:8.5px;bottom:-7px}
  body.v9 .oface img{width:28px;height:28px}body.v9 .oneed{width:25px;height:25px}body.v9 .oneed img{width:23px;height:23px}
