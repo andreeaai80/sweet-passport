@@ -218,7 +218,7 @@ const VACATIONS=[
 VACATIONS.forEach(v=>v.push({vacation:true}));
 WORLD.push(...MORE2,...VACATIONS);
 // Travel order: cities with optional vacation getaways in between.
-WORLD.order=['paris','rome','amalfi-coast','barcelona','lisbon','vienna','amsterdam','london','brussels','swiss-alps','athens','santorini','istanbul','marrakech','cairo','dubai','maldives','mumbai','bangkok','bali','seoul','tokyo','singapore','new-york','mexico-city','cancun','havana','new-orleans','los-angeles','hawaii','toronto','montreal','lima','buenos-aires','rio','seychelles','cape-town','sydney','taipei','hong-kong','manila','prague','copenhagen','edinburgh','lapland','stockholm','warsaw','budapest','transylvania','bucharest'];
+WORLD.order=['paris','rome','amalfi-coast','barcelona','lisbon','vienna','amsterdam','london','brussels','swiss-alps','athens','santorini','istanbul','marrakech','cairo','dubai','maldives','mumbai','bangkok','bali','seoul','tokyo','singapore','new-york','mexico-city','cancun','havana','new-orleans','los-angeles','hawaii','toronto','montreal','lima','buenos-aires','rio','seychelles','cape-town','sydney','taipei','hong-kong','manila','prague','copenhagen','edinburgh','lapland','stockholm','warsaw','budapest','bucharest','transylvania'];
 const FACTS={
 paris:'Paris\'s Ladurée popularised the modern macaron in the early 1900s by sandwiching two shells around a creamy filling.',
 rome:'Roman maritozzi, cream-filled sweet buns, were traditionally given by young men to their sweethearts.',
