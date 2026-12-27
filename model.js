@@ -49,17 +49,26 @@ for(let i=0;i<WORLD.length;i++){
  while(c.catalog.length<c.goal+6){let n=c.catalog.length, a=n%3,b=(a+1)%3,l=2+n%3,m=2+(n+1)%2;c.catalog.push(makeOrder([[c.bases[a]+l,1],[c.bases[b]+m,1]],n))}
  CITIES[key]=c;
 }
+const COLS=6,ROWS=7,SIZE=COLS*ROWS;
 const KEY='sweet-passport-save-v2', OLD_KEY='sweet-passport-save-v1', MAX=100, REGEN=60000;
-function chapter(city){let c=CITIES[city],a=c.bases[0],b=c.bases[1];let d=c.bases[2],board=Array(63).fill(null);[[8,c.gens[0]],[12,c.gens[1]],[10,c.gens[2]],[15,a],[16,a],[19,b],[20,b],[23,a+1],[26,b+1],[30,a],[32,b],[17,d],[18,d],[24,d+1]].forEach(([i,id])=>board[i]=id);return {board,completed:0,orders:[0,1,2],nextOrder:3,discovered:[a,a+1,b,b+1,d,d+1,...c.gens],decor:0}}
-function fresh(now=Date.now()){return {...chapter('paris'),city:'paris',chapters:{},energy:100,coins:120,gems:12,lastEnergy:now,merges:0,claimedChests:0,daily:'',sound:true,legacyRome:false,missions:{date:'',merges:0,orders:0,claimed:[]}}}
-function validChapter(s,city){let c=CITIES[city];return !!(s&&c&&Array.isArray(s.board)&&s.board.length===63&&s.board.every(x=>x===null||(ITEMS[x]&&c.ids.includes(x)))&&c.gens.slice(0,2).every(g=>s.board.filter(x=>x===g).length===1)&&s.board.filter(x=>x===c.gens[2]).length<=1&&Number.isInteger(s.completed)&&s.completed>=0&&Number.isInteger(s.nextOrder)&&s.nextOrder>=3&&Array.isArray(s.orders)&&s.orders.length===3&&s.orders.every(x=>Number.isInteger(x)&&c.catalog[x])&&Array.isArray(s.discovered))}
+function chapter(city){let c=CITIES[city],a=c.bases[0],b=c.bases[1];let d=c.bases[2],board=Array(SIZE).fill(null);[[7,c.gens[0]],[10,c.gens[1]],[8,c.gens[2]],[13,a],[14,a],[16,b],[17,b],[19,a+1],[22,b+1],[25,a],[27,b],[15,d],[18,d],[20,d+1]].forEach(([i,id])=>board[i]=id);return {board,completed:0,orders:[0,1,2],nextOrder:3,discovered:[a,a+1,b,b+1,d,d+1,...c.gens],decor:0,pantry:[],signatureDone:[]}}
+function fresh(now=Date.now()){return {...chapter('paris'),city:'paris',chapters:{},energy:100,coins:120,gems:12,lastEnergy:now,merges:0,claimedChests:0,daily:'',sound:true,legacyRome:false,premium:{demo:false,boosts:0,energyPacks:0},missions:{date:'',merges:0,orders:0,claimed:[]}}}
+function validChapter(s,city){let c=CITIES[city];return !!(s&&c&&Array.isArray(s.board)&&[SIZE,63].includes(s.board.length)&&(!s.pantry||(Array.isArray(s.pantry)&&s.pantry.every(x=>c.ids.includes(x)&&!ITEMS[x].generator)))&&s.board.every(x=>x===null||(ITEMS[x]&&c.ids.includes(x)))&&c.gens.slice(0,2).every(g=>s.board.filter(x=>x===g).length===1)&&s.board.filter(x=>x===c.gens[2]).length<=1&&Number.isInteger(s.completed)&&s.completed>=0&&Number.isInteger(s.nextOrder)&&s.nextOrder>=3&&Array.isArray(s.orders)&&s.orders.length===3&&s.orders.every(x=>Number.isInteger(x)&&c.catalog[x])&&Array.isArray(s.discovered))}
 function valid(s){return !!(s&&validChapter(s,s.city)&&s.chapters&&Object.entries(s.chapters).every(([city,ch])=>city!==s.city&&validChapter(ch,city))&&['energy','coins','gems','lastEnergy','merges','claimedChests'].every(k=>Number.isFinite(s[k])&&s[k]>=0)&&s.energy<=MAX&&typeof s.sound==='boolean'&&typeof s.daily==='string')}
-function migrate(old,now=Date.now()){let s=fresh(now);if(!validChapter(old,'paris'))return s;for(let key of ['board','completed','orders','nextOrder','discovered','energy','coins','gems','lastEnergy'])if(old[key]!==undefined)s[key]=old[key];return valid(s)?upgrade(s):fresh(now)}
+function migrate(old,now=Date.now()){let s=fresh(now);if(!validChapter(old,'paris'))return s;for(let key of ['board','completed','orders','nextOrder','discovered','energy','coins','gems','lastEnergy','pantry'])if(old[key]!==undefined)s[key]=old[key];return valid(s)?upgrade(s):fresh(now)}
 function upgrade(s){
  if(s.legacyRome===undefined)s.legacyRome=s.city==='rome'||!!s.chapters.rome||count(s,'paris')>=10;
- for(const [key,ch] of [[s.city,s],...Object.entries(s.chapters)]){const c=CITIES[key];ch.decor=Number.isInteger(ch.decor)?Math.max(0,Math.min(ch.decor,3)):0;
+ for(const [key,ch] of [[s.city,s],...Object.entries(s.chapters)]){const c=CITIES[key];ch.pantry=Array.isArray(ch.pantry)?ch.pantry:[];ch.signatureDone=Array.isArray(ch.signatureDone)?ch.signatureDone.filter(i=>Number.isInteger(i)&&i>=0&&i<3):[];
+  if(ch.board.length===63){
+   const oldItems=ch.board.filter(x=>x!==null),generators=oldItems.filter(x=>ITEMS[x].generator),items=oldItems.filter(x=>!ITEMS[x].generator),all=[...generators,...items];
+   ch.board=all.slice(0,SIZE);while(ch.board.length<SIZE)ch.board.push(null);
+   ch.pantry.push(...all.slice(SIZE));
+  }
+  ch.decor=Number.isInteger(ch.decor)?Math.max(0,Math.min(ch.decor,3)):0;
   if(!ch.board.includes(c.gens[2])){let pos=ch.board.indexOf(null);if(pos!==-1){ch.board[pos]=c.gens[2];discover(ch,c.gens[2]);}}
  }
+ if(!s.premium||typeof s.premium.demo!=='boolean')s.premium={demo:false,boosts:0,energyPacks:0};
+ for(const field of ['boosts','energyPacks'])s.premium[field]=Number.isInteger(s.premium[field])?Math.max(0,Math.min(99,s.premium[field])):0;
  missionState(s);return s;
 }
 function ensureGenerator(s){let c=CITIES[s.city];if(!s.board.includes(c.gens[2])){let i=s.board.indexOf(null);if(i>=0){s.board[i]=c.gens[2];discover(s,c.gens[2]);}}}
@@ -69,8 +78,8 @@ function claimMission(s,i){let m=missionState(s),task=MISSIONS[i];if(!task||m.cl
 function decorate(s){let n=s.decor||0,cost=[250,650,1200][n];if(!cost||s.coins<cost)return {ok:false,msg:cost?'Not enough coins.':'Café fully decorated!'};s.coins-=cost;s.decor=n+1;return {ok:true,kind:'reward',msg:'Your café is even sweeter!'}}
 function regen(s,now=Date.now()){if(s.energy>=MAX){s.lastEnergy=now;return false}let add=Math.max(0,Math.floor((now-s.lastEnergy)/REGEN));if(!add)return false;s.energy=Math.min(MAX,s.energy+add);s.lastEnergy=s.energy===MAX?now:s.lastEnergy+add*REGEN;return true}
 function discover(s,id){if(!s.discovered.includes(id))s.discovered.push(id)}
-function generate(s,i,now=Date.now()){regen(s,now);let it=ITEMS[s.board[i]];if(!it?.generator)return {ok:false,msg:'Choose a generator.'};if(!s.energy)return {ok:false,msg:'Out of energy! Refill or wait.'};let empty=s.board.map((v,j)=>v===null?j:-1).filter(j=>j>=0).sort((a,b)=>Math.abs(a%7-i%7)+Math.abs(Math.floor(a/7)-Math.floor(i/7))-(Math.abs(b%7-i%7)+Math.abs(Math.floor(b/7)-Math.floor(i/7))));if(!empty.length)return {ok:false,msg:'Table full. Merge or sell a treat.'};if(s.energy===MAX)s.lastEnergy=now;s.energy--;s.board[empty[0]]=it.generator;discover(s,it.generator);return {ok:true,index:empty[0],id:it.generator,kind:'generate',msg:'Fresh '+ITEMS[it.generator].name+'!'}}
-function move(s,from,to){if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<0||from>=63||to>=63||from===to||s.board[from]===null)return {ok:false};let a=s.board[from],b=s.board[to];if(a===b&&!ITEMS[a].generator&&ITEMS[a].level<6){s.board[from]=null;s.board[to]=a+1;discover(s,a+1);s.merges++;missionState(s).merges++;ensureGenerator(s);return {ok:true,merged:true,id:a+1,index:to,kind:'merge',msg:'Sweet! '+ITEMS[a+1].name+'!'}}if(b===null||a!==b){s.board[to]=a;s.board[from]=b;return {ok:true,kind:'move'}}return {ok:false,msg:'This treat is at its maximum level.'}}
+function generate(s,i,now=Date.now()){regen(s,now);let it=ITEMS[s.board[i]];if(!it?.generator)return {ok:false,msg:'Choose a generator.'};if(!s.energy)return {ok:false,msg:'Out of energy! Refill or wait.'};let empty=s.board.map((v,j)=>v===null?j:-1).filter(j=>j>=0).sort((a,b)=>Math.abs(a%COLS-i%COLS)+Math.abs(Math.floor(a/COLS)-Math.floor(i/COLS))-(Math.abs(b%COLS-i%COLS)+Math.abs(Math.floor(b/COLS)-Math.floor(i/COLS))));if(!empty.length)return {ok:false,msg:'Table full. Merge or sell a treat.'};if(s.energy===MAX)s.lastEnergy=now;s.energy--;s.board[empty[0]]=it.generator;discover(s,it.generator);return {ok:true,index:empty[0],id:it.generator,kind:'generate',msg:'Fresh '+ITEMS[it.generator].name+'!'}}
+function move(s,from,to){if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<0||from>=SIZE||to>=SIZE||from===to||s.board[from]===null)return {ok:false};let a=s.board[from],b=s.board[to];if(a===b&&!ITEMS[a].generator&&ITEMS[a].level<6){s.board[from]=null;s.board[to]=a+1;discover(s,a+1);s.merges++;missionState(s).merges++;ensureGenerator(s);return {ok:true,merged:true,id:a+1,index:to,kind:'merge',msg:'Sweet! '+ITEMS[a+1].name+'!'}}if(b===null||a!==b){s.board[to]=a;s.board[from]=b;return {ok:true,kind:'move'}}return {ok:false,msg:'This treat is at its maximum level.'}}
 function amount(s,id){return s.board.filter(x=>x===id).length}
 function catalog(s){return CITIES[s.city].catalog}
 function canDeliver(s,slot){let order=catalog(s)[s.orders[slot]];return !!order&&order.needs.every(([id,n])=>amount(s,id)>=n)}
@@ -79,16 +88,56 @@ function total(s){return ROUTE.reduce((n,city)=>n+count(s,city),0)}
 function deliver(s,slot){if(!canDeliver(s,slot))return {ok:false,msg:'You still need a few treats.'};let before=complete(s,s.city),o=catalog(s)[s.orders[slot]];for(let [id,n] of o.needs)for(let k=0;k<n;k++)s.board[s.board.indexOf(id)]=null;s.coins+=o.coins;s.gems+=o.gems;s.completed++;missionState(s).orders++;ensureGenerator(s);s.orders[slot]=s.nextOrder%catalog(s).length;s.nextOrder++;return {ok:true,kind:'deliver',stamp:!before&&complete(s,s.city),msg:'Delivered! +'+o.coins+' coins · +'+o.gems+' gems'}}
 function sell(s,i){let id=s.board[i];if(!id||ITEMS[id].generator)return {ok:false};let coins=ITEMS[id].level*2;s.board[i]=null;ensureGenerator(s);s.coins+=coins;return {ok:true,kind:'sell',msg:'Sold for '+coins+' coins.'}}
 function refill(s,now=Date.now(),currency='gems'){regen(s,now);if(s.energy===MAX)return {ok:false,msg:'Energy is already full.'};let cost=currency==='coins'?120:5,qty=currency==='coins'?25:50;if(!['coins','gems'].includes(currency)||s[currency]<cost)return {ok:false,msg:'Not enough '+currency+'.'};s[currency]-=cost;s.energy=Math.min(MAX,s.energy+qty);if(s.energy===MAX)s.lastEnergy=now;return {ok:true,kind:'reward',msg:'Energy replenished!'}}
-function snapshot(s){let {board,completed,orders,nextOrder,discovered,decor}=s;return {board,completed,orders,nextOrder,discovered,decor}}
+function snapshot(s){let {board,completed,orders,nextOrder,discovered,decor,pantry,signatureDone}=s;return {board,completed,orders,nextOrder,discovered,decor,pantry,signatureDone}}
 function recipesFound(s,city){const ch=s.city===city?s:s.chapters[city];return CITIES[city].ids.filter(id=>!ITEMS[id].generator&&ch?.discovered.includes(id)).length}
 function complete(s,city){return count(s,city)>=CITIES[city].goal&&recipesFound(s,city)===18}
 function available(s,city){let i=ROUTE.indexOf(city);return i===0||(i===1&&s.legacyRome)||i>0&&ROUTE.slice(0,i).every((key)=>complete(s,key)||(key==='paris'&&s.legacyRome))}
 function nextCity(city){return ROUTE[ROUTE.indexOf(city)+1]}
 function travel(s,city){if(!CITIES[city]||!available(s,city))return {ok:false,msg:'Finish the previous destination first.'};if(s.city===city)return {ok:true};s.chapters[s.city]=snapshot(s);let next=s.chapters[city]||chapter(city);delete s.chapters[city];Object.assign(s,next,{city});ensureGenerator(s);return {ok:true,kind:'reward',msg:'Welcome to '+CITIES[city].name+'!'}}
+const PREMIUM_PRODUCTS=[
+ {id:'energy-pack',name:'Energy Express',price:'€1.99',description:'3 instant full energy refills',icon:'⚡'},
+ {id:'upgrade-pack',name:'Magic Whisk',price:'€2.99',description:'5 instant one-tier upgrades for selected treats',icon:'✧'},
+ {id:'chef-book',name:'Signature Chef Book',price:'€4.99',description:'60 exclusive bonus dessert commissions, 3 per city',icon:'♛'}
+];
+function enablePremiumDemo(s){
+ if(s.premium.demo)return {ok:false,msg:'Premium demo is already active.'};
+ s.premium={demo:true,boosts:5,energyPacks:3};return {ok:true,kind:'reward',msg:'Premium demo enabled · no payment taken.'};
+}
+function expressEnergy(s,now=Date.now()){
+ if(!s.premium?.demo||!s.premium.energyPacks)return {ok:false,msg:'No demo energy refills left.'};
+ if(s.energy===MAX)return {ok:false,msg:'Energy is already full.'};
+ s.premium.energyPacks--;s.energy=MAX;s.lastEnergy=now;return {ok:true,kind:'reward',msg:'Energy Express · fully charged!'};
+}
+function magicWhisk(s,i){
+ const id=s.board[i],it=ITEMS[id];
+ if(!s.premium?.demo||!s.premium.boosts)return {ok:false,msg:'No demo Magic Whisks left.'};
+ if(!it||it.generator||it.level>=6)return {ok:false,msg:'Select a treat below level 6.'};
+ s.premium.boosts--;s.board[i]=id+1;discover(s,id+1);return {ok:true,kind:'merge',index:i,msg:'Magic Whisk! '+ITEMS[id+1].name};
+}
+function signatureOrders(s){
+ const [a,b,c]=CITIES[s.city].bases;
+ return [{name:'Celebration Trio',needs:[[a+4,1],[b+4,1],[c+4,1]],coins:420,gems:8},
+ {name:'Grand Dessert Tower',needs:[[a+5,1],[b+5,1]],coins:550,gems:10},
+ {name:'Royal Tasting Menu',needs:[[a+3,2],[b+3,2],[c+5,1]],coins:650,gems:12}];
+}
+function canSignature(s,i){
+ const o=signatureOrders(s)[i];return !!(s.premium?.demo&&o&&!s.signatureDone.includes(i)&&o.needs.every(([id,n])=>amount(s,id)>=n));
+}
+function deliverSignature(s,i){
+ if(!canSignature(s,i))return {ok:false,msg:'Signature order not ready.'};
+ const o=signatureOrders(s)[i];for(const [id,n] of o.needs)for(let k=0;k<n;k++)s.board[s.board.indexOf(id)]=null;
+ s.signatureDone.push(i);s.coins+=o.coins;s.gems+=o.gems;ensureGenerator(s);
+ return {ok:true,kind:'deliver',msg:'Signature commission complete! +'+o.coins+' coins · +'+o.gems+' gems'};
+}
+function restorePantry(s,i){
+ if(!Number.isInteger(i)||i<0||i>=s.pantry.length)return {ok:false,msg:'No such stored item.'};
+ const p=s.board.indexOf(null);if(p<0)return {ok:false,msg:'Make room on your table first.'};
+ const id=s.pantry.splice(i,1)[0];s.board[p]=id;return {ok:true,kind:'generate',index:p,msg:ITEMS[id].name+' restored.'};
+}
 function chests(s){return Math.max(0,Math.floor(total(s)/3)-s.claimedChests)}
 function chest(s){if(!chests(s))return {ok:false,msg:'Deliver three orders to earn a chest.'};s.claimedChests++;s.coins+=75;s.gems+=3;let energyGain=Math.min(MAX-s.energy,15);s.energy+=energyGain;if(s.energy===MAX)s.lastEnergy=Date.now();return {ok:true,kind:'reward',msg:'Chest opened! +75 coins, +3 gems'+(energyGain?' · +'+energyGain+' energy':'')}}
 function day(now=Date.now()){return new Date(now).toISOString().slice(0,10)}
 function daily(s,now=Date.now()){if(s.daily===day(now))return {ok:false,msg:'Come back tomorrow!'};s.daily=day(now);s.coins+=60;let energyGain=Math.min(MAX-s.energy,30);s.energy+=energyGain;if(s.energy===MAX)s.lastEnergy=now;return {ok:true,kind:'reward',msg:'Daily gift! +60 coins'+(energyGain?' · +'+energyGain+' energy':'')}}
-root.SweetModel={ITEMS,ORDERS,ROME,CITIES,ROUTE,recipesFound,complete,nextCity,upgrade,missionState,MISSIONS,claimMission,decorate,KEY,OLD_KEY,MAX,REGEN,fresh,valid,migrate,regen,generate,move,amount,catalog,canDeliver,deliver,sell,refill,count,total,available,travel,chests,chest,day,daily};
+root.SweetModel={COLS,ROWS,SIZE,PREMIUM_PRODUCTS,enablePremiumDemo,expressEnergy,magicWhisk,signatureOrders,canSignature,deliverSignature,restorePantry,ITEMS,ORDERS,ROME,CITIES,ROUTE,recipesFound,complete,nextCity,upgrade,missionState,MISSIONS,claimMission,decorate,KEY,OLD_KEY,MAX,REGEN,fresh,valid,migrate,regen,generate,move,amount,catalog,canDeliver,deliver,sell,refill,count,total,available,travel,chests,chest,day,daily};
 if(typeof module!=='undefined')module.exports=root.SweetModel;
 })(typeof globalThis!=='undefined'?globalThis:window);

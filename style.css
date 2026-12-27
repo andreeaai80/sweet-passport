@@ -91,3 +91,14 @@
 }
 
 .workbench{scroll-margin-top:8px}
+/* Compact v3.2 pastry table and premium preview controls. */
+#board{aspect-ratio:418/486}
+.premium-tools{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin:8px 0 0}
+.premium-tool{display:flex;flex-direction:column;align-items:center;gap:3px;flex:1;min-width:0;border:1px solid #e8c1a8;border-radius:12px;padding:8px 5px;background:linear-gradient(#fff9dc,#f8dfad);color:#805625;font-weight:800;font-size:13px;box-shadow:0 3px 0 #e4c59b}
+.premium-tool small{font-size:11px;color:#986a4a;font-weight:600}.pantry-tool{background:linear-gradient(#e9ffe9,#cdf0d6);border-color:#b4d8bf;color:#47715b}.premium-tool[hidden]{display:none}
+.demo-notice{margin:12px 0;padding:13px;background:#fff2d6;border:1px solid #ebd098;border-radius:13px;color:#825c30}.demo-notice p{font-size:13px;margin-top:4px}
+.premium-offers{display:grid;gap:10px}.premium-offer{display:flex;gap:12px;align-items:center;border:1px solid #efd6ae;border-radius:15px;background:linear-gradient(#fff9e8,#fff0d6);padding:11px}.premium-product-icon{width:53px;height:53px;display:grid;place-items:center;flex:none;border-radius:15px;background:linear-gradient(#ffe8a3,#efbd67);color:#925d2d;font-size:32px;text-shadow:0 1px #fff3cc;box-shadow:0 3px #dca855}.premium-offer h3{font-size:17px}.premium-offer p{font-size:13px;color:#87667a;margin:5px 0}.premium-offer b{font-size:13px;color:#9a672b}
+.modal-btn.premium-action{background:linear-gradient(#f5cd7a,#e2a853);color:#654217}
+.signature-card{padding:12px;margin:9px 0;border-radius:15px;background:#fff8e9;border:1px solid #eed5ae}.signature-card h3{font-size:18px}.signature-card p{color:#986b41;font-size:13px}.signature-needs{display:flex;gap:8px;margin:8px 0}.signature-needs .need{width:62px;height:66px}.signature-needs .need img{width:43px;height:43px}
+.pantry-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.pantry-item{display:flex;flex-direction:column;align-items:center;border:1px solid #d5e7d0;border-radius:13px;background:#f3fff0;padding:9px;font-size:13px;gap:4px}.pantry-item img{width:55px;height:55px;object-fit:contain}.pantry-item b{color:#4b8561}
+@media(max-width:480px){.premium-tools{gap:4px;margin-top:6px}.premium-tool{font-size:11px;padding:5px 4px;gap:1px}.premium-tool small{font-size:10px}}
