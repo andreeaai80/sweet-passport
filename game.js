@@ -332,7 +332,123 @@ function beat(ctx,step,t0,e){const bar=Math.floor(step/8)%4,st=step%8,ch=PROG[ba
  if(st===2||st===6)clap(ctx,t,hum(.06));
  hit(ctx,t,'highpass',8000,hum(st%2?.026:.018),.05);hit(ctx,t+e/2,'highpass',8500,hum(.012),.04);
  if(document.body.classList.contains('ev-christmas')){if(st%2===0)hit(ctx,t,'bandpass',7200,.016,.1);if(st===0||st===4)pluck(ctx,hz(ch[3]+24),t+e,.03,.9)}}
-function musicTick(){const ctx=audioCtx;if(!ctx||!music.out)return;const e=60/112/2;if(music.next<ctx.currentTime)music.next=ctx.currentTime+.05;while(music.next<ctx.currentTime+.6){beat(ctx,music.step,music.next,e);music.next+=e;music.step++}}
+// v13: a song for every country. Each country gets a regional style (instruments, rhythm, scale, tempo)
+// plus its own melody, key and tempo, generated from the country name so every country sounds different.
+const SC={maj:[0,2,4,5,7,9,11],min:[0,2,3,5,7,8,10],harm:[0,2,3,5,7,8,11],dor:[0,2,3,5,7,9,10],mixo:[0,2,4,5,7,9,10],phd:[0,1,4,5,7,8,10]};
+const PENT={maj:[0,2,4,7,9],min:[0,3,5,7,10],yo:[0,2,5,7,9]};
+// steps per bar, bpm (eighth = 60/bpm/2), swing, harmony scale, optional pentatonic, 4-bar progression (scale degrees),
+// lead / comp instruments, comp + bass patterns (R root, F fifth, O octave, L low fifth), drums (k kick, s clap, h shaker, t hand drum, c woodblock, b bongo)
+const STYLES={
+ musette:{n:'Accordion musette',steps:6,bpm:168,sw:0,h:'maj',prog:[0,4,4,0],lead:'accordion',comp:'accordion',cp:'..x.x.',bp:'R.....',dr:{h:'x.x.x.',k:'x.....'},dens:.62,root:62},
+ tarantella:{n:'Mandolin tarantella',steps:6,bpm:200,sw:0,h:'harm',prog:[0,3,4,0],lead:'mandolin',comp:'guitar',cp:'x..x..',bp:'R..F..',dr:{t:'x..x..',h:'xxxxxx',c:'...x..'},dens:.75,root:62},
+ flamenco:{n:'Spanish guitar',steps:8,bpm:116,sw:0,h:'phd',prog:[3,2,1,0],lead:'guitar',comp:'guitar',cp:'x..x..x.',bp:'R...F...',dr:{s:'..x..x.x',h:'x.x.x.x.'},dens:.66,root:64},
+ fado:{n:'Fado guitar',steps:6,bpm:132,sw:0,h:'harm',prog:[0,3,4,0],lead:'mandolin',comp:'guitar',cp:'..x.x.',bp:'R.....',dr:{h:'x.x.x.'},dens:.55,root:62},
+ celtic:{n:'Celtic jig',steps:6,bpm:200,sw:0,h:'mixo',prog:[0,6,0,4],lead:'flute',comp:'guitar',cp:'x..x..',bp:'R..F..',dr:{t:'x..x..',h:'..x..x'},dens:.85,root:62},
+ nordic:{n:'Nordic fiddle folk',steps:8,bpm:112,sw:0,h:'dor',prog:[0,6,3,0],lead:'flute',comp:'pad',cp:'x.......',bp:'R...F...',dr:{t:'x...x...',h:'..x...x.'},dens:.6,root:62,drone:1},
+ alpine:{n:'Alpine polka',steps:8,bpm:132,sw:0,h:'maj',prog:[0,4,4,0],lead:'accordion',comp:'accordion',cp:'..x...x.',bp:'R...F...',dr:{k:'x...x...',s:'..x...x.',h:'x.x.x.x.'},dens:.7,root:60},
+ greek:{n:'Bouzouki syrtaki',steps:8,bpm:150,sw:0,h:'harm',prog:[0,3,4,0],lead:'mandolin',comp:'guitar',cp:'..x...x.',bp:'R...F...',dr:{k:'x...x...',s:'..x...x.',h:'x.x.x.x.'},dens:.72,root:62},
+ balkan:{n:'Balkan brass dance',steps:7,bpm:230,sw:0,h:'harm',prog:[0,3,4,0],lead:'clarinet',comp:'accordion',cp:'..x.x.x',bp:'R.F.R.F',dr:{t:'x.x.x..',c:'..x.x.x',h:'xxxxxxx'},dens:.8,root:62},
+ hora:{n:'Hora with pan flute',steps:8,bpm:150,sw:0,h:'harm',prog:[0,3,4,0],lead:'panflute',comp:'accordion',cp:'..x...x.',bp:'R...F...',dr:{k:'x...x...',s:'..x...x.',h:'x.x.x.x.'},dens:.72,root:62},
+ slavic:{n:'Balalaika folk',steps:8,bpm:140,sw:0,h:'min',prog:[0,3,6,0],lead:'mandolin',comp:'guitar',cp:'..x...x.',bp:'R...F...',dr:{k:'x...x...',s:'..x...x.',h:'x.x.x.x.'},dens:.7,root:62},
+ arab:{n:'Oud and darbuka',steps:8,bpm:104,sw:0,h:'phd',prog:[0,1,0,6],lead:'oud',comp:'none',bp:'R..R..F.',dr:{t:'x..x..x.',c:'...x...x',h:'x.x.x.x.'},dens:.62,root:62,drone:1},
+ persian:{n:'Santur melody',steps:6,bpm:150,sw:0,h:'dor',prog:[0,6,3,0],lead:'bell',comp:'none',bp:'R..F..',dr:{t:'x..x..',c:'..x...'},dens:.7,root:62,drone:1},
+ caucasus:{n:'Duduk and dhol',steps:6,bpm:140,sw:0,h:'harm',prog:[0,3,4,0],lead:'clarinet',comp:'pad',cp:'x.....',bp:'R..F..',dr:{t:'x..x.x',h:'xxxxxx'},dens:.6,root:60,drone:1},
+ silk:{n:'Silk Road dutar',steps:8,bpm:124,sw:0,h:'dor',prog:[0,6,0,4],lead:'oud',comp:'guitar',cp:'x...x...',bp:'R...F...',dr:{t:'x..x..x.',h:'..x...x.'},dens:.66,root:62,drone:1},
+ indian:{n:'Sitar and tabla',steps:8,bpm:100,sw:0,h:'mixo',prog:[0,0,6,0],lead:'sitar',comp:'none',bp:'R.......',dr:{t:'x..x.xx.',c:'..x...x.'},dens:.62,root:61,drone:1},
+ china:{n:'Guzheng pentatonic',steps:8,bpm:96,sw:0,h:'maj',pent:'maj',prog:[0,5,3,4],lead:'koto',comp:'pad',cp:'x.......',bp:'R...F...',dr:{c:'x...x...',t:'....x...'},dens:.6,root:62},
+ japan:{n:'Koto and shakuhachi',steps:8,bpm:92,sw:0,h:'maj',pent:'yo',prog:[0,3,4,0],lead:'koto',comp:'pad',cp:'x.......',bp:'R.......',dr:{t:'x.....x.',c:'....x...'},dens:.55,root:62},
+ korea:{n:'Gayageum dance',steps:6,bpm:150,sw:0,h:'maj',pent:'yo',prog:[0,3,4,0],lead:'koto',comp:'pad',cp:'x.....',bp:'R..F..',dr:{t:'x..x.x',c:'..x...'},dens:.62,root:62},
+ steppe:{n:'Steppe horse-fiddle',steps:6,bpm:170,sw:0,h:'maj',pent:'maj',prog:[0,4,0,4],lead:'flute',comp:'none',bp:'R..F..',dr:{t:'x..x.x'},dens:.66,root:60,drone:1},
+ gamelan:{n:'Gamelan bells',steps:8,bpm:104,sw:0,h:'maj',pent:'maj',prog:[0,0,5,4],lead:'bell',comp:'arp',cp:'x.x.x.x.',bp:'R...R...',dr:{t:'x.......',c:'....x...'},dens:.62,root:60},
+ afro:{n:'Highlife marimba',steps:8,bpm:120,sw:.08,h:'maj',prog:[0,3,0,4],lead:'marimba',comp:'guitar',cp:'.x.x.x.x',bp:'R..F.O..',dr:{k:'x...x...',s:'..x...x.',h:'xxxxxxxx',c:'x..x..x.'},dens:.72,root:60},
+ kwela:{n:'Penny-whistle kwela',steps:8,bpm:128,sw:.1,h:'maj',prog:[0,3,0,4],lead:'flute',comp:'guitar',cp:'.x.x.x.x',bp:'R.F.O.F.',dr:{k:'x...x...',s:'..x...x.',h:'x.x.x.x.'},dens:.74,root:62},
+ sega:{n:'Island séga',steps:6,bpm:170,sw:0,h:'maj',prog:[0,3,4,0],lead:'marimba',comp:'guitar',cp:'.x..x.',bp:'R..F..',dr:{t:'x..x..',h:'xxxxxx',b:'..x..x'},dens:.7,root:62},
+ desert:{n:'Desert blues',steps:6,bpm:150,sw:0,h:'dor',pent:'min',prog:[0,0,3,0],lead:'guitar',comp:'guitar',cp:'x..x..',bp:'R..R..',dr:{t:'x..x.x',s:'..x..x'},dens:.66,root:60},
+ son:{n:'Cuban son',steps:8,bpm:116,sw:0,h:'maj',prog:[0,3,4,0],lead:'trumpet',comp:'piano',cp:'.x..x.x.',bp:'...F..R.',dr:{c:'x..x..x.',b:'..xx..xx',h:'x.x.x.x.'},dens:.68,root:62},
+ cumbia:{n:'Cumbia accordion',steps:8,bpm:104,sw:0,h:'maj',prog:[0,4,4,0],lead:'accordion',comp:'guitar',cp:'..x...x.',bp:'R...F...',dr:{k:'x...x...',h:'xxxxxxxx',b:'..x...x.'},dens:.68,root:62},
+ mariachi:{n:'Mariachi trumpets',steps:6,bpm:176,sw:0,h:'maj',prog:[0,4,4,0],lead:'trumpet',comp:'guitar',cp:'..x.x.',bp:'R.....',dr:{h:'..x.x.'},dens:.66,root:62},
+ andes:{n:'Andean pan flute',steps:8,bpm:122,sw:0,h:'min',pent:'min',prog:[0,6,2,0],lead:'panflute',comp:'guitar',cp:'x.x.x.x.',bp:'R...F...',dr:{t:'x..x..x.',h:'..x...x.'},dens:.68,root:62},
+ tango:{n:'Tango bandoneón',steps:8,bpm:118,sw:0,h:'harm',prog:[0,3,4,0],lead:'accordion',comp:'piano',cp:'x.x.x.x.',bp:'R.F.R.F.',dr:{c:'x..x..x.'},dens:.62,root:60},
+ samba:{n:'Bossa-samba',steps:8,bpm:110,sw:0,h:'maj',prog:[0,1,4,0],lead:'flute',comp:'guitar',cp:'x..x..x.',bp:'R..F.R..',dr:{k:'x...x...',h:'xxxxxxxx',b:'.x..x..x',c:'x..x..x.'},dens:.66,root:62},
+ calypso:{n:'Steel-pan calypso',steps:8,bpm:118,sw:.06,h:'maj',prog:[0,3,4,0],lead:'steelpan',comp:'guitar',cp:'.x.x.x.x',bp:'R..F.O..',dr:{k:'x...x...',s:'..x...x.',h:'x.x.x.x.'},dens:.72,root:62},
+ reggae:{n:'Sunny reggae',steps:8,bpm:150,sw:0,h:'maj',prog:[0,3,0,4],lead:'marimba',comp:'guitar',cp:'..x...x.',bp:'R..F.R..',dr:{k:'....x...',s:'....x...',h:'x.x.x.x.'},dens:.6,root:62},
+ kompa:{n:'Kompa groove',steps:8,bpm:112,sw:0,h:'maj',prog:[0,4,3,4],lead:'steelpan',comp:'guitar',cp:'.x.x.x.x',bp:'R..F..R.',dr:{k:'x...x...',c:'x..x..x.',h:'x.x.x.x.'},dens:.66,root:62},
+ dixie:{n:'New Orleans swing',steps:8,bpm:150,sw:.28,h:'mixo',prog:[0,3,0,4],lead:'clarinet',comp:'piano',cp:'..x...x.',bp:'R.F.O.F.',dr:{k:'x...x...',s:'..x...x.',h:'x.x.x.x.'},dens:.72,root:60},
+ country:{n:'Banjo country',steps:8,bpm:150,sw:.12,h:'maj',prog:[0,3,4,0],lead:'banjo',comp:'guitar',cp:'..x...x.',bp:'R...F...',dr:{k:'x...x...',s:'..x...x.',h:'x.x.x.x.'},dens:.74,root:62},
+ ukulele:{n:'Ukulele island song',steps:8,bpm:104,sw:.12,h:'maj',prog:[0,3,4,0],lead:'vibe',comp:'guitar',cp:'x.xx.xx.',bp:'R...F...',dr:{h:'x.x.x.x.',b:'...x...x'},dens:.6,root:62},
+ outback:{n:'Didgeridoo & bush band',steps:8,bpm:124,sw:0,h:'mixo',prog:[0,6,3,0],lead:'flute',comp:'guitar',cp:'..x...x.',bp:'R.R.R.R.',dr:{k:'x...x...',s:'..x...x.',c:'x.x.x.x.'},dens:.7,root:60,drone:1},
+ cafe:{n:'Sunny café pop',steps:8,bpm:112,sw:.1,h:'maj',prog:[0,4,5,3],lead:'marimba',comp:'piano',cp:'.x.x.x.x',bp:'R.O.F.O.',dr:{k:'x...x...',s:'..x...x.',h:'x.x.x.x.'},dens:.66,root:60}
+};
+const COUNTRY_STYLE={musette:'France,Monaco,Belgium,Luxembourg,Andorra',tarantella:'Italy,San Marino,Vatican City,Malta',flamenco:'Spain,Gibraltar',fado:'Portugal,Cabo Verde',
+ celtic:'United Kingdom,UK,Scotland,Scotland, UK,Wales, UK,Northern Ireland, UK,Ireland,Wales,Isle of Man,Jersey,Guernsey,Canada',nordic:'Norway,Sweden,Finland,Iceland,Denmark,Faroe Islands,Åland Islands,Estonia',
+ alpine:'Austria,Switzerland,Liechtenstein,Germany,Czechia,Slovakia,Slovenia,Netherlands,Poland',greek:'Greece,Cyprus',balkan:'Bulgaria,North Macedonia,Serbia,Bosnia and Herzegovina,Montenegro,Albania,Kosovo,Croatia',
+ hora:'Romania,Moldova,Hungary',slavic:'Russia,Ukraine,Belarus,Lithuania,Latvia',arab:'Morocco,Egypt,United Arab Emirates,Türkiye,Lebanon,Syria,Jordan,Israel,Palestine,Iraq,Kuwait,Saudi Arabia,Bahrain,Qatar,Oman,Yemen,Algeria,Tunisia,Libya,Sudan,Mauritania',
+ persian:'Iran,Afghanistan,Tajikistan',caucasus:'Georgia,Armenia,Azerbaijan',silk:'Kazakhstan,Kyrgyzstan,Uzbekistan,Turkmenistan',indian:'India,Pakistan,Nepal,Bangladesh,Sri Lanka,Bhutan',
+ china:'China,Taiwan,Singapore,Vietnam',japan:'Japan',korea:'South Korea,North Korea',steppe:'Mongolia',gamelan:'Indonesia,Malaysia,Brunei,Thailand,Laos,Cambodia,Myanmar,Philippines,Timor-Leste',
+ kwela:'South Africa,Lesotho,Eswatini,Botswana,Namibia,Zimbabwe,Zambia,Malawi,Mozambique,Angola',sega:'Mauritius,Seychelles,Madagascar,Comoros,Maldives',desert:'Mali,Niger,Chad,Burkina Faso',
+ son:'Cuba,Dominican Republic,Venezuela,Panama',cumbia:'Colombia,Guatemala,Belize,El Salvador,Honduras,Nicaragua,Costa Rica,Ecuador',mariachi:'Mexico',andes:'Peru,Bolivia,Chile',tango:'Argentina,Uruguay,Paraguay',samba:'Brazil,Guyana,Suriname',
+ calypso:'Trinidad and Tobago,Barbados,Saint Kitts and Nevis,Antigua and Barbuda,Dominica,Saint Lucia,Saint Vincent and the Grenadines,Grenada,The Bahamas',reggae:'Jamaica',kompa:'Haiti',
+ country:'United States',ukulele:'Fiji,Tonga,Samoa,Tuvalu,Kiribati,Marshall Islands,Nauru,Micronesia,Palau,Papua New Guinea,Solomon Islands,Vanuatu,New Zealand',outback:'Australia'};
+const CSTYLE={};for(const [s,l] of Object.entries(COUNTRY_STYLE))for(const c of l.split(','))CSTYLE[c]=s;
+const CITY_STYLE={'new-orleans':'dixie','hawaii':'ukulele','new-york':'dixie','los-angeles':'cafe','cancun':'mariachi','lapland':'nordic','bali':'gamelan','santorini':'greek','amalfi-coast':'tarantella','swiss-alps':'alpine'};
+const REGION_STYLE={eu:'alpine',me:'arab',as:'gamelan',af:'afro',am:'calypso',oc:'ukulele'};
+function hash(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function songFor(c){const id=CITY_STYLE[c.key]?c.key:c.country,sk=CITY_STYLE[c.key]||CSTYLE[c.country]||REGION_STYLE[c.region]||'cafe',st=STYLES[sk],r=rng(hash(id+'♪'));
+ const sc=SC[st.h],pent=st.pent?PENT[st.pent]:null,root=st.root+Math.floor(r()*5)-2,bpm=st.bpm*(0.94+r()*.12),S=st.steps;
+ const pc=d=>sc[((d%7)+7)%7]+12*Math.floor(d/7);
+ const snap=m=>{if(!pent)return m;const rel=((m-root)%12+12)%12;let best=pent[0],bd=99;for(const p of pent){const dd=Math.min(Math.abs(p-rel),12-Math.abs(p-rel));if(dd<bd){bd=dd;best=p}}let o=m-rel+best;if(o-m>6)o-=12;if(m-o>6)o+=12;return o};
+ const rhythm=(dens,cad)=>{const a=[];for(let s=0;s<S;s++){const strong=s===0||(S%2===0&&s===S/2)||(S===6&&s===3)||(S===7&&(s===2||s===4));a.push(cad?(s===0||(s===Math.floor(S/2)&&r()<.6)):s===0?true:strong?r()<.85:r()<dens*.75)}return a};
+ let deg=7+Math.floor(r()*3);
+ const bar=(b,rh,cad,end)=>{const ch=st.prog[b],tones=[ch,ch+2,ch+4],out=[];for(let s=0;s<S;s++){if(!rh[s]){out.push(0);continue}
+   if(s===0){let best=deg,bd=99;for(const t0 of tones)for(const o of [0,7,14]){const t=t0+o;if(Math.abs(t-deg)<bd){bd=Math.abs(t-deg);best=t}}deg=best}
+   else{const stp=[-2,-1,-1,1,1,2,0,3,-3][Math.floor(r()*9)];deg+=stp}
+   if(deg<3)deg+=2;if(deg>13)deg-=3;if(end&&s===0)deg=7;out.push(snap(root+pc(deg)))}return out};
+ const secs=[];for(let v=0;v<3;v++){const rA=rhythm(st.dens),rB=rhythm(st.dens),rC=rhythm(st.dens,true);const b0=bar(0,rA),b1=bar(1,rA),b2=bar(2,rB),b3=bar(3,rC,true,v===2);secs.push([b0,b1,b2,b3])}
+ return {key:id,style:sk,name:(CITY_STYLE[c.key]?c.name:c.country)+' · '+st.n,st,root,e:60/bpm/2,sc,pc,mel:secs}}
+// ---- extra instruments (smooth tones only) ----
+function voice(ctx,type,f,t,dur,vol,{att=.01,rel=.25,lp=6000,vib=0,vibD=0,detune=0,dest}={}){const o=ctx.createOscillator(),g=ctx.createGain(),l=ctx.createBiquadFilter();o.type=type;o.frequency.value=f;o.detune.value=detune;l.type='lowpass';l.frequency.value=lp;
+ if(vib){const lf=ctx.createOscillator(),lg=ctx.createGain();lf.frequency.value=vib;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(f*vibD,t+Math.min(.25,dur*.5));lf.connect(lg);lg.connect(o.frequency);lf.start(t);lf.stop(t+dur+rel+.05)}
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.setValueAtTime(vol,t+Math.max(att,dur-.02));g.gain.exponentialRampToValueAtTime(.0001,t+dur+rel);o.connect(l);l.connect(g);g.connect(dest||music.out);o.start(t);o.stop(t+dur+rel+.05)}
+function accordion(ctx,f,t,dur,vol){voice(ctx,'sawtooth',f,t,dur,vol*.45,{att:.03,rel:.12,lp:1500,detune:-7});voice(ctx,'sawtooth',f,t,dur,vol*.45,{att:.03,rel:.12,lp:1500,detune:7});voice(ctx,'triangle',f*2,t,dur,vol*.25,{att:.03,rel:.1,lp:2500})}
+function flute(ctx,f,t,dur,vol){voice(ctx,'sine',f,t,dur,vol,{att:.045,rel:.15,vib:5.4,vibD:.006});voice(ctx,'sine',f*2,t,dur,vol*.12,{att:.06,rel:.1});hit(ctx,t,'bandpass',f*2,vol*.25,.08)}
+function clarinet(ctx,f,t,dur,vol){voice(ctx,'triangle',f,t,dur,vol,{att:.03,rel:.12,lp:2200,vib:5,vibD:.005});voice(ctx,'sine',f*3,t,dur,vol*.15,{att:.04,rel:.1})}
+function trumpet(ctx,f,t,dur,vol){voice(ctx,'sawtooth',f,t,dur,vol*.55,{att:.035,rel:.1,lp:2400,vib:5.5,vibD:.004});voice(ctx,'triangle',f,t,dur,vol*.4,{att:.02,rel:.1})}
+function panflute(ctx,f,t,dur,vol){voice(ctx,'sine',f,t,dur,vol,{att:.06,rel:.25,vib:4.8,vibD:.008});hit(ctx,t,'bandpass',f*1.5,vol*.5,.14)}
+function bell(ctx,f,t,vol,dur=1){[[1,1],[2,.35],[3.01,.12],[4.2,.06]].forEach(([m,a])=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=f*m;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*a,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+dur/m**.5);o.connect(g);g.connect(music.out);o.start(t);o.stop(t+dur+.05)})}
+function steelpan(ctx,f,t,vol){[[1,1],[2,.5],[3,.18]].forEach(([m,a])=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(f*m*1.01,t);o.frequency.exponentialRampToValueAtTime(f*m,t+.05);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*a,t+.006);g.gain.exponentialRampToValueAtTime(vol*a*.3,t+.18);g.gain.exponentialRampToValueAtTime(.0001,t+.9);o.connect(g);g.connect(music.out);o.start(t);o.stop(t+.95)})}
+function plucked(ctx,f,t,vol,{dur=.7,lp=3200,bend=0,type='triangle'}={}){const o=ctx.createOscillator(),g=ctx.createGain(),l=ctx.createBiquadFilter();o.type=type;l.type='lowpass';l.frequency.setValueAtTime(lp,t);l.frequency.exponentialRampToValueAtTime(lp*.3,t+dur);
+ o.frequency.setValueAtTime(f*(1-bend),t);o.frequency.exponentialRampToValueAtTime(f,t+.07);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(l);l.connect(g);g.connect(music.out);o.start(t);o.stop(t+dur+.05)}
+function lead(ctx,kind,f,t,dur,vol){switch(kind){
+ case 'accordion':return accordion(ctx,f,t,dur*.92,vol*1.05);case 'flute':return flute(ctx,f,t,dur*.9,vol*.55);case 'clarinet':return clarinet(ctx,f,t,dur*.9,vol*.7);
+ case 'trumpet':return trumpet(ctx,f,t,dur*.85,vol*.75);case 'panflute':return panflute(ctx,f,t,dur*.9,vol*.55);case 'bell':return bell(ctx,f,t,vol,1.1);case 'steelpan':return steelpan(ctx,f,t,vol);
+ case 'mandolin':{const n=Math.max(1,Math.round(dur/.075));for(let k=0;k<n;k++)plucked(ctx,f,t+k*.075,vol*(k?0.55:1),{dur:.22,lp:4000});return}
+ case 'guitar':return plucked(ctx,f,t,vol*1.25,{dur:Math.min(1.4,dur+.4),lp:2600});case 'banjo':return plucked(ctx,f,t,vol,{dur:.45,lp:5000});
+ case 'koto':return plucked(ctx,f,t,vol,{dur:1.2,lp:3800,bend:.03});case 'sitar':plucked(ctx,f,t,vol,{dur:1.4,lp:4200,bend:.05,type:'sawtooth'});return voice(ctx,'sine',f*2,t,.3,vol*.1);
+ case 'oud':return plucked(ctx,f,t,vol*1.25,{dur:.9,lp:2200,bend:.03});case 'marimba':return pluck(ctx,f,t,vol,.5);
+ default:pluck(ctx,f,t,vol,Math.min(1.2,dur+.2));vibe(ctx,f*2,t,dur,vol*.2)}}
+function drum(ctx,kind,t,v=1){switch(kind){
+ case 'k':{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(45,t+.14);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.04*v,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.2);o.connect(g);g.connect(music.out);o.start(t);o.stop(t+.25);return}
+ case 's':return clap(ctx,t,hum(.05*v));case 'h':return hit(ctx,t,'highpass',8000,hum(.017*v),.05);
+ case 't':{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(190,t);o.frequency.exponentialRampToValueAtTime(110,t+.12);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05*v,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.22);o.connect(g);g.connect(music.out);o.start(t);o.stop(t+.25);hit(ctx,t,'bandpass',900,.02*v,.05);return}
+ case 'c':{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=1750;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.03*v,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.05);o.connect(g);g.connect(music.out);o.start(t);o.stop(t+.07);return}
+ case 'b':{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(420,t);o.frequency.exponentialRampToValueAtTime(330,t+.08);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.035*v,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+.14);o.connect(g);g.connect(music.out);o.start(t);o.stop(t+.16);return}}}
+function songBeat(ctx,song,step,t0){const st=song.st,S=st.steps,e=song.e,bar=Math.floor(step/S)%4,s=step%S,v=Math.floor(step/(S*4))%3,row=song.mel[v][bar],m=row[s];
+ const t=t0+(s%2?e*st.sw:0)+(Math.random()-.5)*.008,deg=st.prog[bar],chord=[0,2,4].map(k=>song.root+song.pc(deg+k));
+ if(st.drone&&s===0)[0,7].forEach(iv=>pad(ctx,hz(song.root-12+iv),t,e*S,.016));
+ const cp=st.cp||'';if(cp[s]==='x'){const ch=chord.map(n=>n<song.root-2?n+12:n);
+  if(st.comp==='accordion')ch.forEach(n=>accordion(ctx,hz(n),t,e*.8,.022));
+  else if(st.comp==='guitar')ch.forEach((n,k)=>plucked(ctx,hz(n),t+k*.014,hum(.04),{dur:.5,lp:2200}));
+  else if(st.comp==='piano')ch.forEach((n,k)=>epiano(ctx,hz(n),t+k*.008,e*1.4,hum(.04)));
+  else if(st.comp==='pad')ch.forEach(n=>pad(ctx,hz(n),t,e*S*.95,.016));
+  else if(st.comp==='arp')bell(ctx,hz(ch[(s/2)%3|0]+12),t,.03,.6)}
+ const bp=st.bp||'';const bc=bp[s];if(bc&&bc!=='.'){const off={R:0,F:7,O:12,L:-5}[bc]||0;bassNote(ctx,hz(chord[0]-24+off),t,e*(s===0?1.6:1),hum(s===0?.05:.04,.1))}
+ if(m){let k=s+1;while(k<S&&!row[k])k++;lead(ctx,st.lead,hz(m),t,Math.max(.18,e*(k-s)),hum(.1))}
+ for(const [kind,pat] of Object.entries(st.dr||{}))if(pat[s]==='x')drum(ctx,kind,t,s===0?1.15:1);
+ if(document.body.classList.contains('ev-christmas')&&s===0&&bar%2===0)bell(ctx,hz(song.root+24),t+e,.018,.9)}
+
+function currentSong(){const c=M.CITIES[state.city];const id=c.key+'|'+c.country;if(!music.song||music.songId!==id){const nw=songFor(c);if(music.song&&music.song.key===nw.key){music.songId=id;return music.song}music.song=nw;music.songId=id;music.step=0;if(music.timer&&state.music)toast('🎵 Now playing: '+nw.name)}return music.song}
+function musicTick(){const ctx=audioCtx;if(!ctx||!music.out)return;const song=currentSong();if(music.next<ctx.currentTime)music.next=ctx.currentTime+.05;while(music.next<ctx.currentTime+.6){songBeat(ctx,song,music.step,music.next);music.next+=song.e;music.step++}}
 function musicOn(){if(!state.music||document.hidden)return;const ctx=mctx();if(!ctx)return;if(ctx.state==='suspended')ctx.resume().catch(()=>{});musicGraph(ctx);if(music.timer)return;music.out.gain.cancelScheduledValues(ctx.currentTime);music.out.gain.setTargetAtTime(.75,ctx.currentTime,1.5);music.timer=setInterval(musicTick,200);musicTick()}
 function musicOff(){if(!music.timer)return;clearInterval(music.timer);music.timer=null;if(audioCtx&&music.out)music.out.gain.setTargetAtTime(0,audioCtx.currentTime,.25)}
 ['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{if(state.music&&!music.timer)musicOn()},{passive:true}));
