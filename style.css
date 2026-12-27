@@ -534,13 +534,6 @@ body.v9 .map-btn{padding:6px 10px;font-size:13px}
 body.v9 .pill{min-width:0}body.v9 .pill b{min-width:0;overflow:hidden;white-space:nowrap}
 body.v9 .pill .plus{width:19px;height:19px;font-size:15px}body.v9 .pill{gap:2px}
 
-/* v12: city picture + city stamp behind the pastry table */
-body.v9 #board{position:relative;overflow:hidden;background:#b54c88}
-#board .board-bg{position:absolute;inset:0;z-index:0;pointer-events:none}
-#board .bb-city{position:absolute;inset:0;background-image:url(assets/world-cities.webp);background-size:500% 400%;background-repeat:no-repeat;filter:saturate(1.6) contrast(1.1) brightness(1.05)}
-#board .bb-stamp{position:absolute;left:50%;top:50%;width:58%;transform:translate(-50%,-50%) rotate(-7deg);opacity:.92;filter:drop-shadow(0 6px 10px #0006) saturate(1.3)}
-#board canvas{position:relative;z-index:1}
-#board .bb-stamp{width:68%;opacity:1}
 /* v13: smaller strips above the table so the table squares get bigger */
 body.v9 .app{gap:3px;padding:4px 6px 0}
 body.v9 .wallet{gap:5px}
@@ -581,3 +574,14 @@ body.v9 .premium-tool small{font-size:9px}
 body.v9 .bottom button{min-height:38px!important;padding:2px!important;font-size:10px!important;gap:1px}
 body.v9 .bottom button>span{font-size:17px!important}
 body.v9 .bottom{padding:4px 6px max(4px,env(safe-area-inset-bottom))}
+
+/* v14: solid table squares; the city picture + stamp sit on the background behind the table */
+body.v9 .workbench{position:relative;overflow:hidden;background:#fff6;border:2px solid #fff}
+.bench-bg{position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit;overflow:hidden}
+.bench-bg .bb-city{position:absolute;inset:0;background-image:url(assets/world-cities.webp);background-size:500% 400%;background-repeat:no-repeat;filter:saturate(1.6) contrast(1.1) brightness(1.05)}
+.bench-bg .bb-stamp{position:absolute;display:none;transform:rotate(-8deg);filter:drop-shadow(0 6px 10px #0007) saturate(1.3)}
+.workbench.stamp-side .bench-bg .bb-stamp{display:block}
+.info-stamp{height:34px;width:auto;margin-left:auto;transform:rotate(-6deg);filter:drop-shadow(0 2px 3px #0005)}
+.workbench.stamp-side .info-stamp{display:none}
+body.v9 .item-info{position:relative;z-index:1}
+#board .board-bg{display:none}

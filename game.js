@@ -46,7 +46,9 @@ function feedback(r){if(!r)return;if(r.ok){if(r.kind==='merge')buzz(12);else if(
 function walletFx(){const now={eVal:state.energy,cVal:state.coins,dVal:state.gems};if(lastWallet)for(const [id,v] of Object.entries(now)){const d=v-lastWallet[id];if(d>0&&!(id==='eVal'&&d===1)){const pill=$(id).parentElement;pill.classList.remove('bump');void pill.offsetWidth;pill.classList.add('bump');if(!reduced()){const f=document.createElement('span');f.className='wallet-float';f.textContent='+'+d;pill.append(f);setTimeout(()=>f.remove(),1000)}}}lastWallet=now}
 function coachText(){if(state.merges===0)return state.board.some((id,i)=>id&&!M.ITEMS[id].generator&&state.board.indexOf(id)!==i)?'Tip: drag two matching treats together to merge them.':'Tip: tap a glowing green generator to bake an ingredient.';if(M.total(state)===0)return M.canDeliver(state,0)||M.canDeliver(state,1)||M.canDeliver(state,2)?'Tip: an order is ready, so press Deliver!':'Tip: bake what the customers ask for, then press Deliver.';return '6 × 7 table · merge matching treats'}
 function kfmt(n){n=Math.floor(n||0);return n>=1e6?(n/1e6).toFixed(n>=1e7?0:1)+'M':n>=1e4?(n/1e3).toFixed(n>=1e5?0:1)+'K':String(n)}
-let bbFor='';function boardBg(c){const k=c.key+(M.complete(state,c.key)?':d':'');if(bbFor===k)return;const b=$('board');let bg=b.querySelector('.board-bg');if(!bg){bg=document.createElement('div');bg.className='board-bg';bg.setAttribute('aria-hidden','true');bg.innerHTML='<div class="bb-city"></div><img class="bb-stamp" alt="">';b.prepend(bg)}bbFor=k;bg.querySelector('.bb-city').style.cssText=cityStyle(c);bg.querySelector('.bb-stamp').src=cityStampURL(c.key,M.complete(state,c.key))}
+let bbFor='';function boardBg(c){const k=c.key+(M.complete(state,c.key)?':d':'');if(bbFor===k)return placeStamp();const w=$('tableSection');let bg=w.querySelector('.bench-bg');if(!bg){bg=document.createElement('div');bg.className='bench-bg';bg.setAttribute('aria-hidden','true');bg.innerHTML='<div class="bb-city"></div><img class="bb-stamp" alt="">';w.prepend(bg);const st=document.createElement('img');st.className='info-stamp';st.alt='';st.setAttribute('aria-hidden','true');w.querySelector('.item-info').append(st);addEventListener('resize',placeStamp)}bbFor=k;const url=cityStampURL(c.key,M.complete(state,c.key));bg.querySelector('.bb-city').style.cssText=cityStyle(c);bg.querySelector('.bb-stamp').src=url;w.querySelector('.info-stamp').src=url;placeStamp()}
+function placeStamp(){const w=$('tableSection'),z=w&&w.querySelector('.board-zone'),b=$('board'),st=w&&w.querySelector('.bb-stamp');if(!st||!z||!b)return;const zr=z.getBoundingClientRect(),br=b.getBoundingClientRect(),wr=w.getBoundingClientRect(),side=br.left-wr.left;const big=side>=96;w.classList.toggle('stamp-side',big);if(big){const sw=Math.min(side-18,230);st.style.width=sw+'px';st.style.left=((side-sw)/2)+'px';st.style.top=(br.top-wr.top+br.height/2-sw*270/220/2)+'px'}}
+
 function version(){
  const c=M.CITIES[state.city],total=M.total(state),li=M.levelInfo(state),level=li.level,found=M.recipesFound(state,state.city),next=M.nextCity(state.city),finished=M.complete(state,state.city),missions=M.missionState(state);
  walletFx();$('boardHint').textContent=coachText();$('eVal').textContent=kfmt(state.energy);$('cVal').textContent=kfmt(state.coins);$('dVal').textContent=kfmt(state.gems);
@@ -139,13 +141,13 @@ drawBoard(flash=-1,kind){
  const coach=state.merges===0&&!reduced(),focused=$('board').matches(':focus-visible');
  const cc=M.CITIES[state.city],index=cc.slot,theme=cc.vacation?['coast','sunset'][index%2]:['paris','rome','coast','sunset','blossom'][index%5],rome=theme==='rome';
  $('board').classList.toggle('rome-board',rome);
- boardBg(cc);
+ this.layer.add(this.add.image(209,243,'table-'+theme));boardBg(cc);
  const source=this.ghost?this.dragStart?.i:selected,sourceId=state.board[source],ready=new Set(M.readyCells(state));
  for(let i=0;i<M.SIZE;i++){
   const x=6+(i%M.COLS)*68,y=6+Math.floor(i/M.COLS)*68,id=state.board[i],it=M.ITEMS[id];
   const matches=sourceId&&id===sourceId&&i!==source&&!it?.generator&&!it?.crate&&it.level<6;
   const tile= it?.generator?(it.gold?'goldgen':cc.era%8?'gen'+cc.era%8:'generator'):i===selected?'selected':ready.has(i)?'ready':matches?'match':theme+((i+Math.floor(i/M.COLS))%2?'B':'A');
-  this.layer.add(this.add.image(x+32,y+32,'tile-'+tile).setDisplaySize(64,64).setAlpha(id||tile==='selected'||tile==='match'?.84:.24));
+  this.layer.add(this.add.image(x+32,y+32,'tile-'+tile).setDisplaySize(64,64));
   if(focused&&i===kbd){const cur=this.add.graphics();cur.lineStyle(4,0x3b2a6b).strokeRoundedRect(x,y,64,64,12);cur.lineStyle(2,0xffffff).strokeRoundedRect(x+3,y+3,58,58,9);this.cursor=cur}
   if(!id){if(focused&&i===kbd)this.layer.add(this.cursor);continue}
   const img=this.add.image(x+32,y+29,texture(id)).setDisplaySize(60,60);
@@ -195,7 +197,7 @@ drawBoard(flash=-1,kind){
 }
 }
 
-new Phaser.Game({type:Phaser.AUTO,parent:'board',width:418,height:486,transparent:true,scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:Table,render:{antialias:true},input:{activePointers:1}});
+new Phaser.Game({type:Phaser.AUTO,parent:'board',width:418,height:486,backgroundColor:'#c483a1',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:Table,render:{antialias:true},input:{activePointers:1}});
 try{const q=new URLSearchParams(location.search).get('event');if(q)M.setEventOverride(q)}catch(e){}
 const queue=[];function later(fn){if(modal.open)queue.push(fn);else fn()}
 modal.addEventListener('close',()=>setTimeout(()=>{if(!modal.open&&queue.length)queue.shift()()},200));
